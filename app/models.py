@@ -1,11 +1,12 @@
-"""ORM mappings for the tables used so far.
+"""ORM mappings.
 
 The Alembic migrations are the source of truth for the schema (constraints,
-indexes, triggers). Models for the remaining tables arrive with their features.
+indexes, triggers).
 """
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, func
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Numeric, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -95,4 +96,70 @@ class Notification(Base):
     message: Mapped[str]
     dedupe_key: Mapped[str]
     read_at: Mapped[datetime | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Category(Base):
+    __tablename__ = "categories"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    name: Mapped[str]
+
+
+class CategoryRule(Base):
+    __tablename__ = "category_rules"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    pattern: Mapped[str]
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
+
+
+class CategorizationResult(Base):
+    __tablename__ = "categorization_results"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    transaction_id: Mapped[int | None] = mapped_column(ForeignKey("transactions.id"))
+    cash_expense_id: Mapped[int | None] = mapped_column(ForeignKey("cash_expenses.id"))
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
+    method: Mapped[str]
+    confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
+    model_version: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class CashExpense(Base):
+    __tablename__ = "cash_expenses"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    amount_paise: Mapped[int]
+    description: Mapped[str]
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
+    spent_on: Mapped[date]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    deleted_at: Mapped[datetime | None]
+
+
+class Budget(Base):
+    __tablename__ = "budgets"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    month: Mapped[date]
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id"))
+    limit_paise: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class BudgetChange(Base):
+    __tablename__ = "budget_changes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    budget_id: Mapped[int] = mapped_column(ForeignKey("budgets.id"))
+    old_limit: Mapped[int]
+    new_limit: Mapped[int]
+    reason: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

@@ -3,7 +3,7 @@
 A **simulated** payment application built with FastAPI and PostgreSQL. All balances are
 virtual. No real UPI or bank payment is made, and no real account numbers are collected.
 
-## What works now (Phases 1 and 2)
+## What works now (Phases 1 to 3)
 
 - Registration and login (Argon2 password hashes, 30-minute JWT, lockout after 5 failures)
 - Simulated bank accounts and wallets, with one primary account per user
@@ -11,11 +11,15 @@ virtual. No real UPI or bank payment is made, and no real account numbers are co
 - Payment PIN with lockout
 - Payments between users: quote, hold, then settlement by a background worker
 - `PENDING`, `SUCCESS` and `FAILED` states, expiry, and duplicate protection
-- The full database schema, including tables used by later phases
+- Automatic categorization by rules, which learns from your corrections
+- Cash expenses: add, edit and delete, shown together with digital payments
+- Monthly and category budgets, 80% and 90% alerts, and cancel or raise the limit
+- Simulated merchants to pay
+- The full database schema
 - Tests against real PostgreSQL
 
-Not built yet: categorization, cash expenses, budgets, transfers between your own accounts,
-notification and history APIs, dashboard, frontend.
+Not built yet: transfers between your own accounts, notification and history APIs,
+dashboard, frontend, and AI categorization (trained model and LLM fallback).
 
 ## Setup
 
@@ -67,6 +71,7 @@ python -c "import secrets; print(secrets.token_hex(32))"
 
 ```bash
 alembic upgrade head
+python -m app.seed
 uvicorn app.main:app --reload
 ```
 
@@ -79,7 +84,8 @@ python -m app.worker
 Open http://127.0.0.1:8000/docs. If port 8000 is busy, add `--port 8001` to the `uvicorn`
 command and use that port in the address.
 
-After pulling new code, run `alembic upgrade head` again and restart both processes.
+After pulling new code, run `alembic upgrade head` and `python -m app.seed` again, then
+restart both processes.
 
 ### 4. Test
 
@@ -124,6 +130,33 @@ Choose the amount to choose the outcome:
 
 More than your available balance gives `FAILED`, `INSUFFICIENT_FUNDS` immediately.
 
+## Categories, cash and budgets
+
+`python -m app.seed` creates these simulated merchants:
+
+| Phone | Merchant | Category |
+| --- | --- | --- |
+| 8000000001, 8000000002 | Swiggy, Zomato | Food |
+| 8000000003, 8000000004 | Uber, Ola | Transportation |
+| 8000000005, 8000000006 | Amazon, Flipkart | Shopping |
+| 8000000007, 8000000008 | Netflix, Spotify | Entertainment |
+| 8000000009 | City Electricity Board | Utilities |
+
+1. `GET /categories` and note the id for Food.
+2. `POST /budgets` with the **current month**:
+   `{"month": "YYYY-MM", "category_id": <Food id>, "limit_paise": 50000}` (Rs 500)
+3. `POST /cash-expenses`: `{"amount_paise": 40000, "description": "lunch"}`.
+   It is categorized as Food and triggers the 80% alert.
+4. `POST /payments` of `20000` to `8000000001`. The answer is `409 BUDGET_EXCEEDED`,
+   with the `budget_id` and the minimum new limit. Nothing is saved.
+5. To **cancel**, do nothing. To **proceed**, send it again and add
+   `"budget_increases": [{"budget_id": <id>, "new_limit_paise": 60000}]`.
+6. After the worker marks it `SUCCESS`, check `GET /expenses` and `GET /budgets`.
+7. `PATCH /payments/{txn_ref}/category` corrects a category. The next payment to the same
+   merchant uses your choice.
+
+If more than one budget is exceeded (category and overall), include an increase for each.
+
 ## Show it in PostgreSQL
 
 Connect with `docker compose exec db psql -U tracker` (or `psql -h localhost -U tracker tracker`).
@@ -142,6 +175,16 @@ SELECT id, balance_paise / 100.0 AS balance, held_paise / 100.0 AS held
 SELECT txn_ref, type, status, failure_reason, amount_paise / 100.0 AS rupees
   FROM transactions ORDER BY id DESC LIMIT 10;
 SELECT user_id, message FROM notifications ORDER BY id DESC LIMIT 5;
+
+-- Why each category was chosen
+SELECT t.txn_ref, c.name, r.method
+  FROM categorization_results r
+  JOIN categories c ON c.id = r.category_id
+  JOIN transactions t ON t.id = r.transaction_id
+ ORDER BY r.id DESC LIMIT 10;
+
+-- Budget limits that were raised
+SELECT * FROM budget_changes ORDER BY id DESC;
 
 -- Always 0: every rupee that arrives somewhere left somewhere else.
 SELECT SUM(amount_paise) FROM ledger_entries;
@@ -176,6 +219,22 @@ All of this is in `top_up()` in `app/services/accounts.py`.
 - **`SKIP LOCKED`:** two workers never process the same payment.
 - **One database transaction:** a crash during settlement moves nothing.
 
+## How categories and budgets work
+
+**Category**, in order: your earlier correction, the merchant name, words in the
+description, then `Transfers` for a person or `Uncategorized`. Keywords match whole words,
+so `ola` does not match `cola`. Words from two categories mean no guess.
+
+**Budget use** = successful payments + cash expenses + pending payments (reserved).
+It is calculated from the records each time, never stored as a running total.
+
+| Problem | Solution |
+| --- | --- |
+| Two expenses slip under one limit together | The user's row is locked while checking |
+| A payment settles while usage is being totalled | Spent and reserved come from one SQL statement |
+| Two workers miss an 80% alert | A per-user advisory lock during alert checks |
+| The same alert repeats | A unique key per budget, level and limit |
+
 ## Layout
 
 ```text
@@ -184,6 +243,7 @@ app/
   routers/       HTTP layer: input and output only
   services/      business rules and database transactions
   worker.py      settles pending payments
+  seed.py        creates the simulated merchants
   models.py      ORM mappings
   schemas.py     request and response validation
   security.py    password hashing and tokens
@@ -207,6 +267,10 @@ tests/           API, concurrency and database-rule tests
   a larger system would split the funding account.
 - The quote shows the recipient's name for a phone number, as payment apps commonly do.
   Without rate limiting, someone logged in could look up many numbers.
+- An approved limit increase stays even if that payment later fails.
+- A correction of a payment to a person is remembered only if it has a description.
+- Cash expenses have no duplicate protection, so a double submit saves two entries.
+- Custom categories and deleting a budget are not supported yet.
 - The worker checks for due payments about once a second.
 - Someone who knows an email can trigger its 15-minute lockout. Rate limiting by IP address
   would reduce this.

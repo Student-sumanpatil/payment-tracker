@@ -7,7 +7,7 @@ accounts; it never locks a user row, so the two orders cannot deadlock.
 import hashlib
 import json
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -57,3 +57,15 @@ def find_replay(db: Session, user_id: int, key: str,
 
 def rupees(paise: int) -> str:
     return f"Rs {paise // 100:,}.{paise % 100:02d}"
+
+
+def today_ist() -> date:
+    return datetime.now(IST).date()
+
+
+def month_start(day: date) -> date:
+    return day.replace(day=1)
+
+
+def next_month(first: date) -> date:
+    return (first + timedelta(days=32)).replace(day=1)

@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import Account, LedgerEntry, Notification, Transaction, User
-from app.services import gateway
-from app.services.common import lock_accounts, rupees
+from app.services import budgets, gateway
+from app.services.common import IST, lock_accounts, rupees
 
 log = logging.getLogger("settlement")
 
@@ -82,6 +82,8 @@ def _settle(db: Session, txn: Transaction, now: datetime) -> str:
                 message=f"{rupees(amount)} (simulated) received from {sender_name}",
                 dedupe_key=f"txn:{txn.id}:received"),
         ])
+        budgets.send_alerts(db, txn.sender_user_id,
+                            txn.created_at.astimezone(IST).date(), {txn.category_id})
     else:
         reason = decision.reason.replace("_", " ").lower()
         db.add(Notification(
