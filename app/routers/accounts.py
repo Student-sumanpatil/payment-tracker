@@ -1,20 +1,14 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Header, Path, Response
+from fastapi import APIRouter, Path, Response
 
-from app.deps import CurrentUser, DbSession
+from app.deps import CurrentUser, DbSession, IdempotencyKey
 from app.schemas import AccountIn, AccountOut, AccountPatch, TopupIn, TopupOut
 from app.services import accounts as service
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
 
 AccountId = Annotated[int, Path(gt=0, le=2**63 - 1)]
-IdempotencyKey = Annotated[str, Header(
-    alias="Idempotency-Key", min_length=8, max_length=100, pattern=r"^[A-Za-z0-9_-]+$",
-    description="A new random value (such as a UUID) per intended top-up; "
-                "reuse it only when retrying that same request.")]
-
-
 @router.get("", response_model=list[AccountOut])
 def list_accounts(user: CurrentUser, db: DbSession):
     return service.list_accounts(db, user.id)

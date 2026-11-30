@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.deps import CurrentUser, DbSession
-from app.schemas import RegisterIn, TokenOut, UserOut
+from app.schemas import PinIn, RegisterIn, TokenOut, UserOut
 from app.services import auth as service
 
 router = APIRouter(tags=["auth"])
@@ -24,3 +24,9 @@ def login(db: DbSession, form: Annotated[OAuth2PasswordRequestForm, Depends()]):
 @router.get("/me", response_model=UserOut)
 def me(user: CurrentUser):
     return user
+
+
+@router.put("/me/pin", status_code=204)
+def set_pin(data: PinIn, user: CurrentUser, db: DbSession):
+    """Create or change your 4 or 6 digit payment PIN."""
+    service.set_pin(db, user.id, data.pin, data.password)

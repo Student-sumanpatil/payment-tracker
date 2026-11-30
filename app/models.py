@@ -26,6 +26,12 @@ class User(Base):
     failed_login_attempts: Mapped[int] = mapped_column(server_default="0")
     locked_until: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    failed_pin_attempts: Mapped[int] = mapped_column(server_default="0")
+    pin_locked_until: Mapped[datetime | None]
+
+    @property
+    def has_pin(self) -> bool:
+        return self.pin_hash is not None
 
 
 class Account(Base):
