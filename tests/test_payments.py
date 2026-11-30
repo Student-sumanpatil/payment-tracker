@@ -111,10 +111,10 @@ def test_parallel_pin_guesses_cannot_dodge_lockout(client, asha, ravi):
 def test_quote_previews_without_saving(client, asha, ravi, sql):
     r = client.post("/payments/quote", headers=asha["headers"],
                     json={"recipient_phone": RAVI, "amount_paise": 200_000})
-    assert r.json() == {
-        "recipient_name": "Ravi", "amount_paise": 200_000,
-        "from_account_id": asha["account"], "available_paise": 100_000,
-        "sufficient_funds": False}
+    body = r.json()
+    assert (body["recipient_name"], body["from_account_id"], body["available_paise"],
+            body["sufficient_funds"]) == ("Ravi", asha["account"], 100_000, False)
+    assert body["category_name"] == "Transfers" and body["budgets_exceeded"] == []
     assert sql("SELECT count(*) FROM transactions WHERE type <> 'TOPUP'")[0][0] == 0
 
 

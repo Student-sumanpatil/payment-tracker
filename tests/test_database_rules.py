@@ -57,9 +57,10 @@ def test_expense_view_uses_india_date_and_hides_deleted_cash(funded, sql):
     sql("""INSERT INTO transactions
              (txn_ref, initiated_by, sender_user_id, sender_account_id,
               receiver_user_id, receiver_account_id, amount_paise, type, status,
-              idempotency_key, request_hash, completed_at)
+              idempotency_key, request_hash, created_at, completed_at)
            SELECT 'T-VIEW', 1, 1, :a, 1, max(id), 300, 'PAYMENT', 'SUCCESS',
-                  'view-key', 'h', '2026-11-30T20:00:00Z' FROM accounts""",
+                  'view-key', 'h', '2026-11-30T20:00:00Z', '2026-11-30T20:00:01Z'
+             FROM accounts""",
         a=funded["id"])
     rows = sql("SELECT source, amount_paise, spent_on::text FROM expense_items ORDER BY 2")
     assert [tuple(r) for r in rows] == [
