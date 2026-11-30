@@ -1,27 +1,16 @@
 """Categories, cash expenses, the combined expense list and budgets."""
-from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Path
 
-from app.deps import CurrentUser, DbSession
+from app.deps import CurrentUser, DbSession, Month
 from app.schemas import (BudgetIn, BudgetOut, BudgetPatch, CashIn, CashOut, CashPatch,
-                         CategoryOut, ExpenseOut, MONTH_PATTERN)
+                         CategoryOut, ExpenseOut)
 from app.services import budgets, cash, categorizer
-from app.services.common import month_start, today_ist
 
 router = APIRouter()
 
 RowIdPath = Annotated[int, Path(gt=0, le=2**63 - 1)]
-
-
-def month_query(month: Annotated[str | None, Query(
-        pattern=MONTH_PATTERN, description="YYYY-MM; empty means this month")] = None
-) -> date:
-    return date.fromisoformat(f"{month}-01") if month else month_start(today_ist())
-
-
-Month = Annotated[date, Depends(month_query)]
 
 
 @router.get("/categories", response_model=list[CategoryOut], tags=["categories"])

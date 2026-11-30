@@ -226,9 +226,11 @@ class CashOut(BaseModel):
 class ExpenseOut(BaseModel):
     source: Literal["CASH", "DIGITAL"]
     reference: str
+    payee: str | None = Field(description="Who a digital payment went to")
     amount_paise: int
     description: str
     spent_on: date
+    category_id: int | None
     category_name: str
 
 
@@ -252,6 +254,82 @@ class BudgetOut(BaseModel):
     reserved_paise: int
     remaining_paise: int
     percent_used: int
+
+
+class HistoryItem(BaseModel):
+    txn_ref: str
+    type: str
+    status: str
+    failure_reason: str | None
+    amount_paise: int
+    description: str
+    direction: Literal["SENT", "RECEIVED", "ADDED"]
+    counterparty_name: str
+    category_id: int | None
+    category_name: str | None
+    created_at: datetime
+    completed_at: datetime | None
+
+
+class HistoryPage(BaseModel):
+    items: list[HistoryItem]
+    next_cursor: str | None = Field(description="Send as `cursor` to get older rows")
+
+
+class MerchantOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    full_name: str
+    phone: str
+
+
+class NotificationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    type: str
+    message: str
+    created_at: datetime
+    read_at: datetime | None
+
+
+class NotificationList(BaseModel):
+    unread_count: int
+    items: list[NotificationOut]
+
+
+class SummaryOut(BaseModel):
+    month: str
+    balance_paise: int
+    held_paise: int
+    available_paise: int
+    income_paise: int
+    expense_paise: int
+    cash_paise: int
+    digital_paise: int
+    total_income_paise: int
+    total_expense_paise: int
+
+
+class CategorySpendOut(BaseModel):
+    category_id: int | None
+    name: str
+    total_paise: int
+    cash_paise: int
+    digital_paise: int
+    count: int
+
+
+class TrendPoint(BaseModel):
+    start: date
+    cash_paise: int
+    digital_paise: int
+    total_paise: int
+
+
+class TrendsOut(BaseModel):
+    period: Literal["week", "month"]
+    points: list[TrendPoint]
 
 
 QuoteOut.model_rebuild()
