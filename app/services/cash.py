@@ -111,11 +111,13 @@ def list_all_expenses(db: Session, user_id: int, month: date) -> list[dict]:
     """Cash and successful digital spending in one list."""
     rows = db.execute(text("""
         SELECT e.source, COALESCE(t.txn_ref, e.source_id::text) AS reference,
-               e.amount_paise, e.description, e.spent_on,
+               u.full_name AS payee,
+               e.amount_paise, e.description, e.spent_on, e.category_id,
                COALESCE(c.name, 'Uncategorized') AS category_name
           FROM expense_items e
           LEFT JOIN categories c ON c.id = e.category_id
           LEFT JOIN transactions t ON e.source = 'DIGITAL' AND t.id = e.source_id
+          LEFT JOIN users u ON u.id = t.receiver_user_id
          WHERE e.user_id = :user_id AND e.spent_on >= :start AND e.spent_on < :end
          ORDER BY e.spent_on DESC, e.source, e.source_id DESC
     """), {"user_id": user_id, "start": month, "end": next_month(month)})

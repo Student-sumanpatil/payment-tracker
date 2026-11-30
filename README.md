@@ -3,7 +3,7 @@
 A **simulated** payment application built with FastAPI and PostgreSQL. All balances are
 virtual. No real UPI or bank payment is made, and no real account numbers are collected.
 
-## What works now (Phases 1 to 3)
+## What works now (Phases 1 to 4)
 
 - Registration and login (Argon2 password hashes, 30-minute JWT, lockout after 5 failures)
 - Simulated bank accounts and wallets, with one primary account per user
@@ -15,15 +15,20 @@ virtual. No real UPI or bank payment is made, and no real account numbers are co
 - Cash expenses: add, edit and delete, shown together with digital payments
 - Monthly and category budgets, 80% and 90% alerts, and cancel or raise the limit
 - Simulated merchants to pay
+- Transaction history with search, filters and paging
+- Notifications with an unread count
+- Dashboard figures, category and trend charts, and a CSV report
+- A React browser app for all of the above
 - The full database schema
 - Tests against real PostgreSQL
 
-Not built yet: transfers between your own accounts, notification and history APIs,
-dashboard, frontend, and AI categorization (trained model and LLM fallback).
+Not built yet: transfers between your own accounts and AI categorization (trained model
+and LLM fallback).
 
 ## Setup
 
-You need Python 3.11 or later, and either Docker or a local PostgreSQL 15 or later.
+You need Python 3.11 or later, Node.js 20.19+ or 22.12+ (for the browser app), and either
+Docker or a local PostgreSQL 15 or later.
 
 ### 1. Start PostgreSQL
 
@@ -72,7 +77,7 @@ python -c "import secrets; print(secrets.token_hex(32))"
 ```bash
 alembic upgrade head
 python -m app.seed
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --port 8001
 ```
 
 In a **second terminal**, with the virtual environment activated, start the settlement worker:
@@ -81,13 +86,28 @@ In a **second terminal**, with the virtual environment activated, start the sett
 python -m app.worker
 ```
 
-Open http://127.0.0.1:8000/docs. If port 8000 is busy, add `--port 8001` to the `uvicorn`
-command and use that port in the address.
+The API documentation is at http://127.0.0.1:8001/docs.
 
-After pulling new code, run `alembic upgrade head` and `python -m app.seed` again, then
-restart both processes.
+### 4. Start the browser app
 
-### 4. Test
+In a **third terminal**:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the address it prints, normally http://localhost:5173.
+
+The browser app sends its `/api` requests to port 8001. If your API uses another port, set
+`VITE_API_TARGET` before `npm run dev`. In PowerShell:
+`$env:VITE_API_TARGET="http://127.0.0.1:8000"`
+
+After pulling new code, run `pip install -r requirements.txt`, `alembic upgrade head`,
+`python -m app.seed` and `npm install` again, then restart all three processes.
+
+### 5. Test
 
 ```bash
 pytest
@@ -96,7 +116,31 @@ pytest
 The tests use `tracker_test` and **drop all its tables** before each test. They refuse any
 database whose name does not end in `_test`.
 
-## Try it in the browser
+Browser app tests (money parsing and chart axes):
+
+```bash
+cd frontend
+npm test
+```
+
+## Demo in the browser
+
+Keep the API, worker and web app running. Open **two tabs**: each tab keeps its own login.
+
+| Step | Where | What to show |
+| --- | --- | --- |
+| 1 | Both tabs | Register Asha (`9000000001`) and Ravi (`9000000002`) |
+| 2 | Both tabs, **Accounts** | Add an account, add money. Asha also sets a PIN |
+| 3 | Asha, **Budgets** | A Food budget of 500 for this month |
+| 4 | Asha, **Pay** | 420 to Swiggy: Food is chosen, `PENDING`, then `SUCCESS`, then an 80% alert |
+| 5 | Asha, **Pay** | 200 to Zomato: the budget question. Cancel once, then raise the limit |
+| 6 | Asha, **Pay** | 100 to Ravi's number. Ravi's tab updates by itself |
+| 7 | Asha, **Pay** | An amount ending `.13` fails; more than the balance fails |
+| 8 | Asha, **Expenses** | Add cash `auto fare`: Transportation. Edit it, delete it |
+| 9 | Asha, **History** | Search, filter, correct a category |
+| 10 | Asha, **Dashboard** | Totals, categories, digital and cash, trends, CSV |
+
+## Try the API in Swagger
 
 1. `POST /auth/register`: email, 10-digit phone, name, password of 8 or more characters.
 2. Click **Authorize**. Enter the email as `username`, plus the password.
@@ -235,6 +279,49 @@ It is calculated from the records each time, never stored as a running total.
 | Two workers miss an 80% alert | A per-user advisory lock during alert checks |
 | The same alert repeats | A unique key per budget, level and limit |
 
+## History, notifications and dashboard
+
+| API | Purpose |
+| --- | --- |
+| `GET /transactions` | `status`, `direction`, `category`, `from`, `to`, `min`, `max` (paise), `q`, `cursor`, `limit` |
+| `GET /notifications` | Latest alerts and the unread count |
+| `PATCH /notifications/{id}/read` | Mark one as read |
+| `POST /notifications/read-all?up_to={id}` | Mark everything up to the newest one you saw |
+| `GET /dashboard/summary?month=` | Balance, income, expenses, cash and digital |
+| `GET /dashboard/categories?month=` | Spending per category |
+| `GET /dashboard/trends?period=week\|month&count=` | Spending over time, with empty periods as zero |
+| `GET /reports/expenses.csv?month=` | Download one month |
+| `GET /merchants` | The demo shops |
+
+| Figure | Meaning |
+| --- | --- |
+| Income | Successful money received from other users. Top-ups are not income |
+| Expenses | Cash expenses + successful payments and transfers you sent |
+| Available balance | All account balances minus money held for pending payments |
+| Dates | India time (a payment at 01:30 belongs to the new day) |
+
+| Problem | Solution |
+| --- | --- |
+| Rows repeat when new payments arrive while paging | Keyset paging: "older than the last row you saw" |
+| `%` typed in search matches everything | LIKE wildcards are escaped |
+| Totals disagree while the worker is settling | Each dashboard figure set comes from one SQL statement |
+| A description such as `=1+1` runs in Excel | CSV cells that look like formulas get a leading `'` |
+| A receiver sees someone's failed attempt or category | Receivers see only successful payments, without the category |
+
+## How the browser app works
+
+Picture the bank again: React is the customer counter, FastAPI is the teller.
+
+| Topic | How |
+| --- | --- |
+| Talking to the API | One file, `frontend/src/lib/api.js`. The dev server forwards `/api`, so no CORS |
+| Login | The token is kept in `sessionStorage` and sent with every request |
+| Money | Typed text becomes integer paise without decimal arithmetic |
+| No double payment | One idempotency key per intended payment, reused when retrying |
+| Live updates | Notifications are checked every 4 seconds; new ones reload the page data |
+| Pending payments | The status is checked every 2 seconds until it is final |
+| Charts | Recharts for trends, plain HTML and CSS bars elsewhere, each with a table view |
+
 ## Layout
 
 ```text
@@ -249,6 +336,10 @@ app/
   security.py    password hashing and tokens
 alembic/         database migrations (the source of truth for the schema)
 tests/           API, concurrency and database-rule tests
+frontend/
+  src/pages/       one file per screen
+  src/components/  charts, budget dialog, pop-up notifications
+  src/lib/         API calls, money, dates, shared hooks
 ```
 
 ## Design decisions to explain in an interview
@@ -275,3 +366,8 @@ tests/           API, concurrency and database-rule tests
 - Someone who knows an email can trigger its 15-minute lockout. Rate limiting by IP address
   would reduce this.
 - Access tokens cannot be revoked before they expire, and there are no refresh tokens.
+- A script injected into the page could read the token in `sessionStorage`. An HttpOnly
+  cookie with CSRF protection would be safer for a public deployment.
+- The browser app polls for updates. WebSockets or server-sent events would be quicker.
+- The browser app runs on the Vite development server. Deployment comes in a later phase.
+- Search scans the user's own rows. A large history would need a text-search index.

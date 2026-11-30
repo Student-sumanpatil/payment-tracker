@@ -5,11 +5,11 @@ from sqlalchemy import text
 
 from app.deps import DbSession
 from app.errors import AppError
-from app.routers import accounts, auth, expenses, payments
+from app.routers import accounts, activity, auth, dashboard, expenses, payments
 
 app = FastAPI(
     title="Payment and Expense Tracker",
-    version="0.3.0",
+    version="0.4.0",
     description="A **simulated** payment environment. Balances are virtual; "
                 "no real UPI or bank payment is ever made.",
 )
@@ -17,6 +17,8 @@ app.include_router(auth.router)
 app.include_router(accounts.router)
 app.include_router(payments.router)
 app.include_router(expenses.router)
+app.include_router(activity.router)
+app.include_router(dashboard.router)
 
 
 @app.exception_handler(AppError)
