@@ -74,8 +74,8 @@ def register(client, email="asha@example.com", phone="9000000001", name="Asha"):
         "email": email, "phone": phone, "full_name": name, "password": PASSWORD})
 
 
-def auth_headers(client, email="asha@example.com", phone="9000000001"):
-    assert register(client, email, phone).status_code == 201
+def auth_headers(client, email="asha@example.com", phone="9000000001", name="Asha"):
+    assert register(client, email, phone, name).status_code == 201
     r = client.post("/auth/login", data={"username": email, "password": PASSWORD})
     assert r.status_code == 200
     return {"Authorization": f"Bearer {r.json()['access_token']}"}

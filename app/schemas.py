@@ -4,7 +4,8 @@ from typing import Annotated, Literal
 from pydantic import (BaseModel, ConfigDict, EmailStr, Field, StringConstraints,
                       model_validator)
 
-MAX_TOPUP_PAISE = 10_000_000  # Rs 1,00,000 per simulated top-up
+MAX_TOPUP_PAISE = 10_000_000    # Rs 1,00,000 per simulated top-up
+MAX_PAYMENT_PAISE = 10_000_000  # Rs 1,00,000 per simulated payment
 
 
 def _text(max_length: int):
@@ -29,6 +30,7 @@ class UserOut(BaseModel):
     phone: str
     full_name: str
     role: str
+    has_pin: bool
     created_at: datetime
 
 
@@ -90,4 +92,53 @@ class TransactionOut(BaseModel):
 class TopupOut(BaseModel):
     transaction: TransactionOut
     account: AccountOut
+    replayed: bool
+
+
+Phone = Annotated[str, StringConstraints(pattern=r"^[6-9][0-9]{9}$")]
+Pin = Annotated[str, StringConstraints(pattern=r"^([0-9]{4}|[0-9]{6})$")]
+Amount = Annotated[int, Field(strict=True, gt=0, le=MAX_PAYMENT_PAISE)]
+RowId = Annotated[int, Field(strict=True, gt=0, le=2**63 - 1)]
+
+
+class PinIn(BaseModel):
+    pin: Pin
+    password: str = Field(max_length=128, description="Your current login password")
+
+
+class QuoteIn(BaseModel):
+    recipient_phone: Phone
+    amount_paise: Amount
+    account_id: RowId | None = Field(
+        default=None, description="Pay from this account; empty means the primary one")
+
+
+class QuoteOut(BaseModel):
+    recipient_name: str
+    amount_paise: int
+    from_account_id: int
+    available_paise: int
+    sufficient_funds: bool
+
+
+class PaymentIn(QuoteIn):
+    pin: Pin
+    description: _text(140) | None = None
+
+
+class PaymentOut(BaseModel):
+    txn_ref: str
+    type: str
+    status: str
+    failure_reason: str | None
+    amount_paise: int
+    description: str
+    direction: Literal["SENT", "RECEIVED"]
+    counterparty_name: str
+    created_at: datetime
+    completed_at: datetime | None
+
+
+class PaymentResult(BaseModel):
+    payment: PaymentOut
     replayed: bool
