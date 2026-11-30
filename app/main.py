@@ -1,0 +1,38 @@
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+
+from app.deps import DbSession
+from app.errors import AppError
+from app.routers import accounts, auth
+
+app = FastAPI(
+    title="Payment and Expense Tracker",
+    version="0.1.0",
+    description="A **simulated** payment environment. Balances are virtual; "
+                "no real UPI or bank payment is ever made.",
+)
+app.include_router(auth.router)
+app.include_router(accounts.router)
+
+
+@app.exception_handler(AppError)
+def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, headers=exc.headers,
+                        content={"code": exc.code, "message": exc.message})
+
+
+@app.exception_handler(RequestValidationError)
+def handle_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+    # Report which field failed without echoing the input (it may hold a password).
+    errors = [{"field": ".".join(str(p) for p in e["loc"]), "message": e["msg"]}
+              for e in exc.errors()]
+    return JSONResponse(status_code=422, content={
+        "code": "VALIDATION_ERROR", "message": "Invalid request", "errors": errors})
+
+
+@app.get("/health", tags=["system"])
+def health(db: DbSession):
+    db.execute(text("SELECT 1"))
+    return {"status": "ok"}
