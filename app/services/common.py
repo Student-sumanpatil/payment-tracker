@@ -7,7 +7,7 @@ accounts; it never locks a user row, so the two orders cannot deadlock.
 import hashlib
 import json
 import secrets
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,6 +16,11 @@ from app.errors import AppError
 from app.models import Account, Transaction, User
 
 IST = timezone(timedelta(hours=5, minutes=30))  # India has no daylight saving
+
+
+def today_start() -> datetime:
+    """Midnight today in India."""
+    return datetime.combine(today_ist(), time.min, IST)
 
 
 def lock_user(db: Session, user_id: int) -> User:

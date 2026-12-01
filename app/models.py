@@ -129,6 +129,16 @@ class CategorizationResult(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+class LlmSuggestion(Base):
+    __tablename__ = "llm_suggestions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    text_key: Mapped[str]
+    model: Mapped[str]
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 class CashExpense(Base):
     __tablename__ = "cash_expenses"
 

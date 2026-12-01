@@ -1,0 +1,479 @@
+text,category,group
+swiggy order,Food,food-swiggy
+swiggy dinner delivery,Food,food-swiggy
+zomato lunch,Food,food-zomato
+zomato food order,Food,food-zomato
+plain dosa,Food,food-dosa
+dosa and idli breakfast,Food,food-dosa
+rava dosa,Food,food-dosa
+idli sambar,Food,food-idli
+medu vada plate,Food,food-idli
+chicken biryani,Food,food-biryani
+veg biryani parcel,Food,food-biryani
+hyderabadi biryani,Food,food-biryani
+veg thali,Food,food-thali
+maharashtrian thali,Food,food-thali
+full meals thali,Food,food-thali
+pizza hut order,Food,food-pizza
+cheese pizza,Food,food-pizza
+pizza party,Food,food-pizza
+burger king meal,Food,food-burger
+veg burger and fries,Food,food-burger
+mcdonalds burger,Food,food-burger
+kfc chicken bucket,Food,food-kfc
+subway sandwich,Food,food-subway
+grilled sandwich,Food,food-sandwich
+toast sandwich,Food,food-sandwich
+vada plate,Food,food-vada
+samosa and vada,Food,food-vada
+batata vada,Food,food-vada
+samosa snack,Food,food-samosa
+two samosas,Food,food-samosa
+bhel puri,Food,food-chaat
+sev puri chaat,Food,food-chaat
+dahi puri,Food,food-chaat
+pav bhaji,Food,food-pavbhaji
+misal pav,Food,food-pavbhaji
+misal at joshi,Food,food-pavbhaji
+poha and chai,Food,food-poha
+upma breakfast,Food,food-poha
+cutting chai,Food,food-chai
+tea stall,Food,food-chai
+masala tea,Food,food-chai
+filter coffee,Food,food-coffee
+starbucks coffee,Food,food-coffee
+cafe coffee day,Food,food-coffee
+sugarcane juice,Food,food-juice
+fresh fruit juice,Food,food-juice
+lassi glass,Food,food-juice
+ice cream cone,Food,food-icecream
+naturals ice cream,Food,food-icecream
+kulfi,Food,food-icecream
+birthday cake,Food,food-cake
+cake from bakery,Food,food-cake
+pastry,Food,food-cake
+bakery items,Food,food-bakery
+bread and bun,Food,food-bakery
+khari biscuits,Food,food-bakery
+sweet shop mithai,Food,food-sweets
+ladoo and barfi,Food,food-sweets
+jalebi,Food,food-sweets
+monthly grocery,Food,food-grocery
+kirana store,Food,food-grocery
+ration shopping,Food,food-grocery
+dmart groceries,Food,food-dmart
+dmart vegetables and atta,Food,food-dmart
+bigbasket order,Food,food-bigbasket
+zepto grocery,Food,food-bigbasket
+instamart delivery,Food,food-bigbasket
+vegetables from mandi,Food,food-vegetables
+bhaji kharedi,Food,food-vegetables
+onion and tomato,Food,food-vegetables
+fruits from vendor,Food,food-fruits
+bananas and apples,Food,food-fruits
+amul milk packet,Food,food-dairy
+curd and paneer,Food,food-dairy
+dairy doodh,Food,food-dairy
+rice and dal,Food,food-staples
+wheat flour atta,Food,food-staples
+cooking oil,Food,food-staples
+chicken from shop,Food,food-meat
+fish market,Food,food-meat
+eggs tray,Food,food-meat
+monthly mess,Food,food-mess
+tiffin service,Food,food-mess
+hostel tiffin payment,Food,food-mess
+office canteen,Food,food-canteen
+college canteen snacks,Food,food-canteen
+dinner at hotel,Food,food-hotel
+family dinner restaurant,Food,food-hotel
+lunch outside,Food,food-hotel
+veg noodles,Food,food-chinese
+manchurian and fried rice,Food,food-chinese
+chinese bhel,Food,food-chinese
+chicken roll,Food,food-rolls
+frankie roll,Food,food-rolls
+steamed momos,Food,food-momo
+fried momo stall,Food,food-momo
+cold drink,Food,food-drinks
+soft drink bottle,Food,food-drinks
+mineral water bottle,Food,food-drinks
+chocolates,Food,food-chocolate
+dairy milk chocolate,Food,food-chocolate
+chips packet,Food,food-chocolate
+treat to friends food,Food,food-party
+team lunch,Food,food-party
+dinner split,Food,food-party
+barbeque nation buffet,Food,food-barbeque
+buffet dinner,Food,food-barbeque
+dhaba meal on highway,Food,food-dhaba
+roti sabzi,Food,food-dhaba
+milkshake,Food,food-juicebar
+cold coffee frappe,Food,food-juicebar
+uber ride,Transportation,transportation-uber
+uber to station,Transportation,transportation-uber
+ola cab,Transportation,transportation-ola
+ola auto booking,Transportation,transportation-ola
+rapido bike ride,Transportation,transportation-rapido
+rapido captain,Transportation,transportation-rapido
+auto fare,Transportation,transportation-auto
+rickshaw to college,Transportation,transportation-auto
+autorickshaw bhada,Transportation,transportation-auto
+taxi charges,Transportation,transportation-taxi
+airport taxi,Transportation,transportation-taxi
+prepaid taxi,Transportation,transportation-taxi
+bus ticket,Transportation,transportation-bus
+msrtc st bus fare,Transportation,transportation-bus
+volvo bus booking,Transportation,transportation-bus
+city bus pass,Transportation,transportation-citybus
+monthly bus pass renewal,Transportation,transportation-citybus
+best bus ticket,Transportation,transportation-citybus
+metro card recharge,Transportation,transportation-metro
+metro ticket,Transportation,transportation-metro
+pune metro ride,Transportation,transportation-metro
+train ticket,Transportation,transportation-train
+railway reservation,Transportation,transportation-train
+sleeper class ticket,Transportation,transportation-train
+irctc booking,Transportation,transportation-irctc
+irctc train fare,Transportation,transportation-irctc
+local train season ticket,Transportation,transportation-local
+suburban railway ticket,Transportation,transportation-local
+flight ticket,Transportation,transportation-flight
+air india fare,Transportation,transportation-flight
+vistara airfare,Transportation,transportation-flight
+indigo airlines ticket,Transportation,transportation-indigoair
+spicejet flight,Transportation,transportation-indigoair
+makemytrip flight,Transportation,transportation-aggregator
+goibibo travel booking,Transportation,transportation-aggregator
+petrol for bike,Transportation,transportation-petrol
+petrol pump,Transportation,transportation-petrol
+hp petrol,Transportation,transportation-petrol
+diesel refill,Transportation,transportation-diesel
+diesel for car,Transportation,transportation-diesel
+cng gas for vehicle,Transportation,transportation-cng
+cng pump,Transportation,transportation-cng
+indian oil fuel,Transportation,transportation-fuel
+bharat petroleum pump,Transportation,transportation-fuel
+fuel tank full,Transportation,transportation-fuel
+highway toll,Transportation,transportation-toll
+toll plaza,Transportation,transportation-toll
+fastag recharge,Transportation,transportation-toll
+parking fee,Transportation,transportation-parking
+parking charges mall,Transportation,transportation-parking
+vehicle parking ticket,Transportation,transportation-parking
+car service,Transportation,transportation-service
+bike service center,Transportation,transportation-service
+scooter servicing,Transportation,transportation-service
+bike repair,Transportation,transportation-repair
+mechanic charges,Transportation,transportation-repair
+vehicle breakdown repair,Transportation,transportation-repair
+tyre change,Transportation,transportation-tyre
+tyre puncture,Transportation,transportation-tyre
+wheel alignment,Transportation,transportation-tyre
+gear oil and engine oil,Transportation,transportation-oil
+oil change for scooty,Transportation,transportation-oil
+car wash,Transportation,transportation-wash
+bike washing,Transportation,transportation-wash
+ev charging station,Transportation,transportation-ev
+electric scooter charging,Transportation,transportation-ev
+zoomcar rental,Transportation,transportation-rental
+bike on rent,Transportation,transportation-rental
+self drive car,Transportation,transportation-rental
+cycle rent,Transportation,transportation-cycle
+bicycle repair,Transportation,transportation-cycle
+shuttle service,Transportation,transportation-shuttle
+office cab share,Transportation,transportation-shuttle
+staff bus fee,Transportation,transportation-shuttle
+travel to hometown,Transportation,transportation-travel
+trip travel fare,Transportation,transportation-travel
+journey ticket,Transportation,transportation-travel
+ferry boat ticket,Transportation,transportation-ferry
+puc certificate vehicle,Transportation,transportation-license
+vehicle pollution check,Transportation,transportation-license
+metro and auto travel,Transportation,transportation-namma
+cab ride home,Transportation,transportation-namma
+electric cab ride,Transportation,transportation-bluesmart
+amazon order,Shopping,shopping-amazon
+amazon purchase delivery,Shopping,shopping-amazon
+flipkart order,Shopping,shopping-flipkart
+flipkart sale purchase,Shopping,shopping-flipkart
+myntra dress,Shopping,shopping-myntra
+myntra t shirt,Shopping,shopping-myntra
+meesho order saree,Shopping,shopping-meesho
+ajio shoes order,Shopping,shopping-ajio
+ajio sale,Shopping,shopping-ajio
+new shirt,Shopping,shopping-clothes
+jeans and top,Shopping,shopping-clothes
+clothes for diwali,Shopping,shopping-clothes
+silk saree,Shopping,shopping-saree
+saree shop,Shopping,shopping-saree
+kurta pyjama,Shopping,shopping-saree
+reliance trends clothes,Shopping,shopping-trends
+max fashion store,Shopping,shopping-trends
+zudio shopping,Shopping,shopping-trends
+westside apparel,Shopping,shopping-westside
+lifestyle store dress,Shopping,shopping-westside
+bata shoes,Shopping,shopping-footwear
+sneakers nike,Shopping,shopping-footwear
+chappal purchase,Shopping,shopping-footwear
+sports shoes puma,Shopping,shopping-sports
+cricket bat,Shopping,shopping-sports
+badminton racket,Shopping,shopping-sports
+decathlon tshirt,Shopping,shopping-decathlon
+decathlon bag,Shopping,shopping-decathlon
+backpack,Shopping,shopping-bags
+handbag purchase,Shopping,shopping-bags
+trolley suitcase,Shopping,shopping-bags
+smart watch,Shopping,shopping-watch
+titan watch,Shopping,shopping-watch
+earrings and bangles,Shopping,shopping-jewellery
+tanishq jewellery,Shopping,shopping-jewellery
+nykaa order,Shopping,shopping-cosmetics
+face cream and makeup,Shopping,shopping-cosmetics
+perfume bottle,Shopping,shopping-cosmetics
+new smartphone,Shopping,shopping-mobile
+mobile phone purchase,Shopping,shopping-mobile
+redmi handset,Shopping,shopping-mobile
+phone cover,Shopping,shopping-accessory
+tempered glass,Shopping,shopping-accessory
+charger and cable,Shopping,shopping-accessory
+earphones,Shopping,shopping-audio
+boat earbuds,Shopping,shopping-audio
+bluetooth speaker,Shopping,shopping-audio
+keyboard and mouse,Shopping,shopping-computer
+pendrive,Shopping,shopping-computer
+hard disk,Shopping,shopping-computer
+croma store,Shopping,shopping-electronics
+vijay sales appliance,Shopping,shopping-electronics
+electronic item,Shopping,shopping-electronics
+mixer grinder,Shopping,shopping-appliance
+electric iron,Shopping,shopping-appliance
+table fan purchase,Shopping,shopping-appliance
+smart tv,Shopping,shopping-tv
+television purchase,Shopping,shopping-tv
+chair and table,Shopping,shopping-furniture
+wooden cupboard,Shopping,shopping-furniture
+mattress,Shopping,shopping-furniture
+ikea furniture,Shopping,shopping-ikea
+pepperfry sofa,Shopping,shopping-ikea
+curtains,Shopping,shopping-homeware
+bedsheet set,Shopping,shopping-homeware
+towels,Shopping,shopping-homeware
+steel utensils,Shopping,shopping-kitchen
+pressure cooker,Shopping,shopping-kitchen
+water bottle and lunch box,Shopping,shopping-kitchen
+notebooks and pens,Shopping,shopping-stationery
+stationery shop,Shopping,shopping-stationery
+calculator,Shopping,shopping-stationery
+novel from bookstore,Shopping,shopping-books
+engineering books,Shopping,shopping-books
+amazon book,Shopping,shopping-books
+toy for kid,Shopping,shopping-toys
+soft toy,Shopping,shopping-toys
+spectacles frame,Shopping,shopping-eyewear
+lenskart glasses,Shopping,shopping-eyewear
+sunglasses,Shopping,shopping-eyewear
+sweater and hoodie,Shopping,shopping-winter
+raincoat and umbrella,Shopping,shopping-winter
+shopping at mall,Shopping,shopping-mall
+festival shopping,Shopping,shopping-mall
+online shopping,Shopping,shopping-mall
+helmet purchase,Shopping,shopping-helmet
+electricity bill,Utilities,utilities-electricity
+light bill payment,Utilities,utilities-electricity
+electric meter bill,Utilities,utilities-electricity
+mseb bill,Utilities,utilities-mseb
+mahadiscom electricity,Utilities,utilities-mseb
+state electricity board,Utilities,utilities-mseb
+tata power bill,Utilities,utilities-tatapower
+adani electricity bill,Utilities,utilities-tatapower
+bescom power bill,Utilities,utilities-bescom
+torrent power payment,Utilities,utilities-bescom
+water bill,Utilities,utilities-water
+water supply charges,Utilities,utilities-water
+corporation water bill,Utilities,utilities-water
+gas bill,Utilities,utilities-gas
+cooking gas cylinder,Utilities,utilities-gas
+gas cylinder refill,Utilities,utilities-gas
+indane gas booking,Utilities,utilities-lpg
+hp gas cylinder,Utilities,utilities-lpg
+bharat gas refill,Utilities,utilities-lpg
+mahanagar gas bill,Utilities,utilities-pipedgas
+mngl piped gas,Utilities,utilities-pipedgas
+mobile recharge,Utilities,utilities-recharge
+prepaid recharge,Utilities,utilities-recharge
+phone recharge plan,Utilities,utilities-recharge
+jio recharge,Utilities,utilities-jio
+jio fiber bill,Utilities,utilities-jio
+airtel recharge,Utilities,utilities-airtel
+airtel broadband,Utilities,utilities-airtel
+airtel xstream bill,Utilities,utilities-airtel
+vodafone idea bill,Utilities,utilities-vodafone
+vi prepaid pack,Utilities,utilities-vodafone
+bsnl broadband bill,Utilities,utilities-bsnl
+bsnl recharge,Utilities,utilities-bsnl
+postpaid mobile bill,Utilities,utilities-postpaid
+phone bill,Utilities,utilities-postpaid
+internet bill,Utilities,utilities-internet
+wifi monthly charge,Utilities,utilities-internet
+broadband plan,Utilities,utilities-internet
+excitel broadband,Utilities,utilities-isp
+you broadband bill,Utilities,utilities-isp
+fiber net payment,Utilities,utilities-isp
+dth recharge,Utilities,utilities-dth
+dish tv recharge,Utilities,utilities-dth
+tata sky pack,Utilities,utilities-dth
+cable tv bill,Utilities,utilities-cable
+cable operator monthly,Utilities,utilities-cable
+landline phone bill,Utilities,utilities-landline
+telephone bill,Utilities,utilities-landline
+data pack,Utilities,utilities-data
+extra data recharge,Utilities,utilities-data
+society maintenance bill,Utilities,utilities-society
+building maintenance charges,Utilities,utilities-society
+garbage collection charge,Utilities,utilities-garbage
+sewage charges,Utilities,utilities-garbage
+water tax payment,Utilities,utilities-tax
+property utility charges,Utilities,utilities-tax
+prepaid meter recharge,Utilities,utilities-meter
+meter bill for flat,Utilities,utilities-meter
+power backup bill,Utilities,utilities-solar
+inverter electricity charge,Utilities,utilities-solar
+netflix subscription,Entertainment,entertainment-netflix
+netflix monthly,Entertainment,entertainment-netflix
+spotify premium,Entertainment,entertainment-spotify
+spotify plan,Entertainment,entertainment-spotify
+disney hotstar,Entertainment,entertainment-hotstar
+hotstar subscription,Entertainment,entertainment-hotstar
+prime video membership,Entertainment,entertainment-prime
+amazon prime video,Entertainment,entertainment-prime
+sony liv premium,Entertainment,entertainment-sonyliv
+zee5 subscription,Entertainment,entertainment-zee
+youtube music premium,Entertainment,entertainment-youtube
+youtube membership,Entertainment,entertainment-youtube
+gaana plus,Entertainment,entertainment-music
+apple music,Entertainment,entertainment-music
+jiosaavn pro,Entertainment,entertainment-music
+movie ticket,Entertainment,entertainment-movie
+cinema hall show,Entertainment,entertainment-movie
+film with friends,Entertainment,entertainment-movie
+pvr cinemas,Entertainment,entertainment-pvr
+inox movie,Entertainment,entertainment-pvr
+cinepolis tickets,Entertainment,entertainment-pvr
+bookmyshow booking,Entertainment,entertainment-bms
+bookmyshow concert,Entertainment,entertainment-bms
+music concert pass,Entertainment,entertainment-concert
+live show ticket,Entertainment,entertainment-concert
+arijit concert,Entertainment,entertainment-concert
+comedy show,Entertainment,entertainment-comedy
+standup tickets,Entertainment,entertainment-comedy
+drama theatre ticket,Entertainment,entertainment-theatre
+natak ticket,Entertainment,entertainment-theatre
+video game,Entertainment,entertainment-games
+steam wallet,Entertainment,entertainment-games
+epic games purchase,Entertainment,entertainment-games
+free fire diamonds,Entertainment,entertainment-mobilegame
+pubg uc purchase,Entertainment,entertainment-mobilegame
+game coins,Entertainment,entertainment-mobilegame
+playstation game,Entertainment,entertainment-console
+xbox game pass,Entertainment,entertainment-console
+nintendo,Entertainment,entertainment-console
+gaming zone,Entertainment,entertainment-gaming
+arcade games,Entertainment,entertainment-gaming
+vr gaming session,Entertainment,entertainment-gaming
+bowling alley,Entertainment,entertainment-bowling
+snooker and pool table,Entertainment,entertainment-bowling
+amusement park ticket,Entertainment,entertainment-park
+imagica entry,Entertainment,entertainment-park
+theme park rides,Entertainment,entertainment-park
+water park fun,Entertainment,entertainment-water
+wet n joy ticket,Entertainment,entertainment-water
+cricket match ticket,Entertainment,entertainment-sports
+stadium entry,Entertainment,entertainment-sports
+football match pass,Entertainment,entertainment-sports
+event entry pass,Entertainment,entertainment-event
+garba pass,Entertainment,entertainment-event
+dj night entry,Entertainment,entertainment-event
+pub night cover charge,Entertainment,entertainment-club
+karaoke night,Entertainment,entertainment-club
+zoo entry,Entertainment,entertainment-zoo
+museum ticket,Entertainment,entertainment-zoo
+planetarium show,Entertainment,entertainment-zoo
+trekking event fee,Entertainment,entertainment-adventure
+go karting,Entertainment,entertainment-adventure
+paintball game,Entertainment,entertainment-adventure
+ott pack,Entertainment,entertainment-ott
+streaming subscription,Entertainment,entertainment-ott
+medicines from chemist,Other,other-medicine
+medical store,Other,other-medicine
+tablets and syrup,Other,other-medicine
+pharmeasy order medicine,Other,other-pharmacy
+1mg medicines,Other,other-pharmacy
+netmeds,Other,other-pharmacy
+doctor fees,Other,other-doctor
+clinic visit,Other,other-doctor
+consultation charges,Other,other-doctor
+hospital bill,Other,other-hospital
+blood test lab,Other,other-hospital
+x ray scan,Other,other-hospital
+dentist treatment,Other,other-dentist
+eye checkup,Other,other-dentist
+college fees,Other,other-fees
+semester fee payment,Other,other-fees
+school fees,Other,other-fees
+udemy course,Other,other-course
+coaching class fee,Other,other-course
+online certification,Other,other-course
+exam fee,Other,other-exam
+application form fee,Other,other-exam
+library fine,Other,other-library
+library membership,Other,other-library
+house rent,Other,other-rent
+pg rent,Other,other-rent
+room rent deposit,Other,other-rent
+maid salary,Other,other-maid
+cook salary payment,Other,other-maid
+salon haircut,Other,other-salon
+beauty parlour,Other,other-salon
+barber shop,Other,other-salon
+spa massage,Other,other-spa
+gym fees,Other,other-fitness
+yoga class monthly,Other,other-fitness
+lic premium,Other,other-insurance
+health insurance policy,Other,other-insurance
+bike insurance premium,Other,other-insurance
+loan repayment,Other,other-loan
+emi payment,Other,other-loan
+borrowed money return,Other,other-loan
+sent money to friend,Other,other-person
+paid to suresh,Other,other-person
+transfer to mom,Other,other-person
+wedding gift cash,Other,other-gift
+shagun envelope,Other,other-gift
+birthday gift money,Other,other-gift
+donation to ngo,Other,other-donation
+charity fund,Other,other-donation
+mandir daan,Other,other-donation
+passport fee,Other,other-govt
+fine challan,Other,other-govt
+stamp duty,Other,other-govt
+ironing and laundry,Other,other-services
+dry cleaning,Other,other-services
+tailor stitching,Other,other-services
+courier charges,Other,other-courier
+speed post,Other,other-courier
+xerox and printout,Other,other-printing
+photo prints,Other,other-printing
+plumber charges,Other,other-repairs
+electrician visit,Other,other-repairs
+vet and pet care,Other,other-pets
+mutual fund sip,Other,other-invest
+fixed deposit,Other,other-invest
+miscellaneous,Other,other-unclear
+other expense,Other,other-unclear
+payment,Other,other-unclear
+cash given,Other,other-unclear
+paid someone,Other,other-unclear2
+old balance,Other,other-unclear2
+adjustment,Other,other-unclear2
+test entry,Other,other-unclear2

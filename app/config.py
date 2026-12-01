@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,6 +19,13 @@ class Settings(BaseSettings):
     slow_delay_seconds: int = 30       # amounts ending in .17
     retry_delay_seconds: int = 5       # when the bank has not answered yet
     payment_expiry_seconds: int = 120  # PENDING longer than this becomes FAILED
+    # AI categorization. Keyword rules and the user's corrections always run first.
+    ml_enabled: bool = True
+    ml_threshold: float = Field(default=0.80, ge=0, le=1)  # below this: unsure
+    gemini_api_key: SecretStr | None = None  # empty means the LLM is switched off
+    llm_model: str = "gemini-3.5-flash-lite"
+    llm_timeout_seconds: float = Field(default=3.0, gt=0, le=15)
+    llm_daily_limit: int = Field(default=200, ge=0)  # new answers per day
 
 
 @lru_cache

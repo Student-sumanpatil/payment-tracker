@@ -46,27 +46,34 @@ def _resolve_parties(db: Session, sender_id: int,
     return recipient, source, target
 
 
-def _categorize(db: Session, user_id: int, recipient: User,
-                data: QuoteIn) -> tuple[categorizer.Suggestion, str | None]:
+def _categorize(db: Session, user_id: int, recipient: User, data: QuoteIn,
+                may_call_llm: bool = False
+                ) -> tuple[categorizer.Suggestion, str | None]:
     """Return (automatic suggestion, key under which a correction is remembered)."""
     merchant = recipient.role == "MERCHANT"
     key = categorizer.payee_key(recipient.id, merchant, data.description)
     suggestion = categorizer.suggest(
         db, user_id, key=key, description=data.description,
         merchant_name=recipient.full_name if merchant else None,
-        is_transfer=not merchant)
+        is_transfer=not merchant, may_call_llm=may_call_llm)
     return suggestion, key
 
 
 def quote(db: Session, user_id: int, data: QuoteIn) -> QuoteOut:
     """A preview for the confirmation screen. Nothing is reserved or saved."""
     recipient, source, _ = _resolve_parties(db, user_id, data)
-    suggestion, _ = _categorize(db, user_id, recipient, data)
+    # Only a preview may wait for the LLM. The payment itself reads the saved answer.
+    suggestion, _ = _categorize(db, user_id, recipient, data,
+                                may_call_llm=data.category_id is None)
     category = categorizer.require_category(
         db, user_id, data.category_id or suggestion.category_id)
+    own_choice = category.id != suggestion.category_id
+    db.refresh(source)  # the balance may have changed while the LLM was answering
     return QuoteOut(
         category_id=category.id,
         category_name=category.name,
+        category_method="USER" if own_choice else suggestion.method,
+        category_confidence=None if own_choice else suggestion.confidence,
         budgets_exceeded=budgets.exceeded(
             db, user_id, today_ist(), category.id, data.amount_paise),
         recipient_name=recipient.full_name,
@@ -131,7 +138,7 @@ def create_payment(db: Session, user_id: int, data: PaymentIn,
     )
     db.add(txn)
     db.flush()
-    categorizer.record(db, category, transaction_id=txn.id)
+    categorizer.record(db, category, transaction_id=txn.id, replaced=suggestion)
 
     if funded:
         source.held_paise += data.amount_paise

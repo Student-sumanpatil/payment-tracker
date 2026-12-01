@@ -5,6 +5,7 @@ import BudgetDialog from "../components/BudgetDialog.jsx";
 import { useNotifications } from "../components/notifications.jsx";
 import { Card, CategorySelect, Dialog, ErrorNotice, Field, Notice } from "../components/ui.jsx";
 import { api, download } from "../lib/api.js";
+import { methodNote } from "../lib/categories.js";
 import { formatDay, monthName, thisMonth, todayIndia } from "../lib/dates.js";
 import { useLoad } from "../lib/hooks.js";
 import { formatRupees, parseRupees, toRupeeInput } from "../lib/money.js";
@@ -66,7 +67,8 @@ export default function Expenses() {
           <CashForm categories={categories.data} submitLabel="Add expense" inline
             onSaved={(entry) => {
               setMonth(entry.spent_on.slice(0, 7));
-              changed(`Saved ${formatRupees(entry.amount_paise)} under ${entry.category_name}.`);
+              changed(`Saved ${formatRupees(entry.amount_paise)} under ${entry.category_name} `
+                + `(${methodNote(entry.category_method, entry.category_confidence)}).`);
             }} />
         )}
         {saved && <Notice kind="good">{saved}</Notice>}
@@ -125,9 +127,10 @@ export default function Expenses() {
         <Dialog title="Edit cash expense" onClose={() => setEditing(null)}>
           <CashForm categories={categories.data} entry={editing} submitLabel="Save changes"
             onCancel={() => setEditing(null)}
-            onSaved={() => {
+            onSaved={(entry) => {
               setEditing(null);
-              changed("Changes saved.");
+              changed(`Changes saved. Category: ${entry.category_name} `
+                + `(${methodNote(entry.category_method, entry.category_confidence)}).`);
             }} />
         </Dialog>
       )}

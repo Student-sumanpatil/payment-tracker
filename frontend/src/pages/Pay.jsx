@@ -9,6 +9,7 @@ import {
   Card, CategorySelect, ErrorNotice, failureText, Field, Notice, StatusBadge,
 } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
+import { quoteHint } from "../lib/categories.js";
 import { useIdempotencyKey, useLoad } from "../lib/hooks.js";
 import { formatRupees, parseRupees } from "../lib/money.js";
 
@@ -231,7 +232,8 @@ function Confirm({
         pay();
       }}>
         <Field label="Category"
-          hint={categoryId === null ? "Detected automatically. Change it if it is wrong."
+          hint={categoryId === null
+            ? quoteHint(quote.category_method, quote.category_confidence)
             : "Your choice will be remembered next time."}>
           {/* After an unknown outcome the request should stay exactly the same. */}
           <CategorySelect categories={categories} disabled={unsure || busy}
