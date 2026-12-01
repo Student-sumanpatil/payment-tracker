@@ -340,3 +340,42 @@ class TrendsOut(BaseModel):
 
 
 QuoteOut.model_rebuild()
+
+
+class AskIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    question: str = Field(min_length=3, max_length=200)
+
+
+class AskRow(BaseModel):
+    label: str
+    amount_paise: int
+
+
+class AskOut(BaseModel):
+    answered: bool = Field(description="False: not a question this feature can answer")
+    answer: str
+    understood: str | None = Field(
+        description="How the question was read. Check it before trusting the answer.")
+    rows: list[AskRow]
+
+
+class SummaryCategory(BaseModel):
+    name: str
+    amount_paise: int
+    previous_amount_paise: int
+
+
+class SummaryTextOut(BaseModel):
+    month: str
+    period: str
+    month_complete: bool
+    sentences: list[str]
+    written_by: Literal["APP", "AI"]
+    note: str | None
+    ai_available: bool
+    total_paise: int
+    previous_period: str
+    previous_total_paise: int
+    categories: list[SummaryCategory]

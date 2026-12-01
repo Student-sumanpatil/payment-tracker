@@ -15,7 +15,8 @@ os.environ["DATABASE_URL"] = TEST_URL
 os.environ["SECRET_KEY"] = "test-only-secret-key-0123456789abcdef"
 # Environment variables win over .env, so tests never call the real LLM.
 os.environ.update(GEMINI_API_KEY="", LLM_MODEL="gemini-3.5-flash-lite",
-                  LLM_DAILY_LIMIT="200", ML_ENABLED="true", ML_THRESHOLD="0.8")
+                  LLM_DAILY_LIMIT="200", LLM_USER_DAILY_LIMIT="30",
+                  ML_ENABLED="true", ML_THRESHOLD="0.8")
 
 from pathlib import Path  # noqa: E402
 

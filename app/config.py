@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     llm_model: str = "gemini-3.5-flash-lite"
     llm_timeout_seconds: float = Field(default=3.0, gt=0, le=15)
     llm_daily_limit: int = Field(default=200, ge=0)  # new answers per day
+    # Spending questions and AI-written summaries. llm_daily_limit also caps how
+    # many of these the whole app sends in a day (counted separately).
+    llm_insight_timeout_seconds: float = Field(default=10.0, gt=0, le=30)
+    llm_user_daily_limit: int = Field(default=30, ge=0)  # requests per user per day
 
 
 @lru_cache

@@ -36,7 +36,8 @@ async function toError(response, tokenUsed) {
   } catch {
     // no JSON body, for example when the API is not running
   }
-  if (response.status >= 500 || !data) {
+  // The AI features answer 503 with a message that the user should see.
+  if (!data || (response.status >= 500 && !data.code?.startsWith("AI_"))) {
     return new ApiError(response.status, "SERVER_ERROR",
       "The server did not answer properly. Check that the API is running.");
   }
