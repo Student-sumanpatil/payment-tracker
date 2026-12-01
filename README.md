@@ -3,7 +3,7 @@
 A **simulated** payment application built with FastAPI and PostgreSQL. All balances are
 virtual. No real UPI or bank payment is made, and no real account numbers are collected.
 
-## What works now (Phases 1 to 4)
+## What works now (Phases 1 to 5)
 
 - Registration and login (Argon2 password hashes, 30-minute JWT, lockout after 5 failures)
 - Simulated bank accounts and wallets, with one primary account per user
@@ -11,7 +11,8 @@ virtual. No real UPI or bank payment is made, and no real account numbers are co
 - Payment PIN with lockout
 - Payments between users: quote, hold, then settlement by a background worker
 - `PENDING`, `SUCCESS` and `FAILED` states, expiry, and duplicate protection
-- Automatic categorization by rules, which learns from your corrections
+- Automatic categorization: your corrections, keyword rules, a trained model, then an
+  optional LLM (Gemini)
 - Cash expenses: add, edit and delete, shown together with digital payments
 - Monthly and category budgets, 80% and 90% alerts, and cancel or raise the limit
 - Simulated merchants to pay
@@ -22,8 +23,7 @@ virtual. No real UPI or bank payment is made, and no real account numbers are co
 - The full database schema
 - Tests against real PostgreSQL
 
-Not built yet: transfers between your own accounts and AI categorization (trained model
-and LLM fallback).
+Not built yet: transfers between your own accounts, and deployment.
 
 ## Setup
 
@@ -74,6 +74,9 @@ Generate a key and paste it after `SECRET_KEY=` in `.env`:
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
+`GEMINI_API_KEY=` is optional. Everything works without it; see
+[Automatic categorization](#automatic-categorization).
+
 ```bash
 alembic upgrade head
 python -m app.seed
@@ -116,7 +119,7 @@ pytest
 The tests use `tracker_test` and **drop all its tables** before each test. They refuse any
 database whose name does not end in `_test`.
 
-Browser app tests (money parsing and chart axes):
+Browser app tests (money parsing, chart axes and category wording):
 
 ```bash
 cd frontend
@@ -136,7 +139,7 @@ Keep the API, worker and web app running. Open **two tabs**: each tab keeps its 
 | 5 | Asha, **Pay** | 200 to Zomato: the budget question. Cancel once, then raise the limit |
 | 6 | Asha, **Pay** | 100 to Ravi's number. Ravi's tab updates by itself |
 | 7 | Asha, **Pay** | An amount ending `.13` fails; more than the balance fails |
-| 8 | Asha, **Expenses** | Add cash `auto fare`: Transportation. Edit it, delete it |
+| 8 | Asha, **Expenses** | Add cash `auto fare` (keyword), `veg thali` (model), `house help` (no match). Edit one, delete one |
 | 9 | Asha, **History** | Search, filter, correct a category |
 | 10 | Asha, **Dashboard** | Totals, categories, digital and cash, trends, CSV |
 
@@ -221,11 +224,21 @@ SELECT txn_ref, type, status, failure_reason, amount_paise / 100.0 AS rupees
 SELECT user_id, message FROM notifications ORDER BY id DESC LIMIT 5;
 
 -- Why each category was chosen
-SELECT t.txn_ref, c.name, r.method
+SELECT COALESCE(t.description, e.description) AS description, c.name, r.method,
+       r.confidence, r.model_version
   FROM categorization_results r
   JOIN categories c ON c.id = r.category_id
-  JOIN transactions t ON t.id = r.transaction_id
+  LEFT JOIN transactions t ON t.id = r.transaction_id
+  LEFT JOIN cash_expenses e ON e.id = r.cash_expense_id
  ORDER BY r.id DESC LIMIT 10;
+
+-- How many decisions each method made
+SELECT method, count(*) FROM categorization_results GROUP BY method ORDER BY 2 DESC;
+
+-- Cached LLM answers
+SELECT s.text_key, c.name, s.model, s.created_at
+  FROM llm_suggestions s JOIN categories c ON c.id = s.category_id
+ ORDER BY s.id DESC LIMIT 10;
 
 -- Budget limits that were raised
 SELECT * FROM budget_changes ORDER BY id DESC;
@@ -263,11 +276,113 @@ All of this is in `top_up()` in `app/services/accounts.py`.
 - **`SKIP LOCKED`:** two workers never process the same payment.
 - **One database transaction:** a crash during settlement moves nothing.
 
-## How categories and budgets work
+## Automatic categorization
 
-**Category**, in order: your earlier correction, the merchant name, words in the
-description, then `Transfers` for a person or `Uncategorized`. Keywords match whole words,
-so `ola` does not match `cola`. Words from two categories mean no guess.
+Picture a teller sorting payment slips. Easy slips are sorted at once; only the puzzling
+ones are sent to a specialist. The first step that has an answer wins.
+
+| Order | Method | What it does | Cost |
+| --- | --- | --- | --- |
+| 1 | `USER` | Your own earlier correction for the same shop or text | Free |
+| 2 | `RULE` | Keywords in the shop name, then the description (`ola` does not match `cola`) | Free |
+| 3 | `MODEL` | A small trained classifier, only if it is at least 80% sure | Free, local |
+| 4 | `LLM` | Gemini chooses from a fixed list. Needs a key | One API call per new text |
+| 5 | `FALLBACK` | `Transfers` for a person, otherwise `Uncategorized` | Free |
+
+The confirmation screen and the "saved" message say which method was used. Every decision
+is stored in `categorization_results`; when you overrule a suggestion, both are stored.
+
+### The model
+
+- **Input:** the description in lowercase, without numbers, e-mail addresses or UPI IDs.
+- **Features:** TF-IDF of character n-grams (2 to 5 letters), so `petrl` still resembles
+  `petrol`.
+- **Classifier:** logistic regression (scikit-learn), which gives a probability.
+- **Classes:** Food, Transportation, Shopping, Utilities, Entertainment and `Other`.
+  `Other` (rent, medicine, fees) lets the model say "none of these".
+- **Training:** about 480 hand-written examples in `app/ml/data/training.csv`. The model is
+  trained when the API starts, in under a second. No model file is stored.
+- **Amount** is not used. It says little about the category and was not tested.
+
+### How accurate is it?
+
+```bash
+python -m app.ml.evaluate
+```
+
+| Measurement | Result |
+| --- | --- |
+| Cross-validation: whole ideas held out from training, 80% threshold | Decides 24% of them, 90% right |
+| The same, counting every guess | 63% right |
+| Fixed test set (90 examples), counting every guess | 86% right, macro-F1 0.855 |
+| Test set, 80% threshold | Decides 41 of 90, all 41 right |
+| Test set, keyword rules only | Decides 6 of 90, 5 right |
+| Test set, rules and model | Decides 43 of 90, 42 right |
+| Test examples in which every word is new (only 5) | 1 of 5 right; none decided |
+
+Read these numbers carefully:
+
+- The same author wrote the training and test examples. 85 of the 90 test examples share a
+  word with the training data, so the test result is **optimistic**. Cross-validation is
+  the more cautious figure.
+- The test set was written before the training data, and the settings and the threshold
+  were chosen by cross-validation only.
+- These are not real users' descriptions. Accuracy in real use is unknown.
+- The model is weak on words it has never seen. The threshold makes it stay silent then.
+
+### The LLM fallback (optional)
+
+1. Create an API key in Google AI Studio.
+2. Put it in `.env` after `GEMINI_API_KEY=`. Never commit or share it.
+3. Try it, then restart the API:
+
+```bash
+python -m app.ml.check_llm "yoga mat"
+python -m app.ml.evaluate --llm
+```
+
+The second command measures the LLM on the examples the rules and model leave open. It
+pauses between questions because free keys are rate limited, so it takes some minutes.
+
+| Risk | Safeguard |
+| --- | --- |
+| Cost | Asked only when steps 1 to 3 fail; answers are cached; 200 new answers per day |
+| Slow or broken service | 3 second timeout, then `Uncategorized`; a 60 second pause after a failure |
+| A payment waiting on the network | Only the preview and cash entry may ask. Confirming a payment reads the cache |
+| Database locks held while waiting | The question is asked before any lock, with no transaction open |
+| Made-up categories | The reply must match a fixed list, and is checked again by the app |
+| Instructions hidden in a description | Sent as data; the only possible effect is one listed category |
+| Privacy | Notes on payments to people are never sent. Numbers, e-mails and UPI IDs are removed. `store: false` is requested |
+
+**What is still sent:** the words of cash descriptions and of shop payments, including any
+names typed there. Google's terms differ for free and paid keys, and free-key data may be
+used to improve their products. Do not type private information in a demo with a free key.
+
+Settings you can add to `.env`: `ML_ENABLED`, `ML_THRESHOLD`, `LLM_MODEL`,
+`LLM_TIMEOUT_SECONDS`, `LLM_DAILY_LIMIT`.
+
+### Improving the model from corrections
+
+```bash
+python -m app.ml.corrections corrections.csv
+python -m app.ml.evaluate --extra corrections.csv
+```
+
+1. The first command exports the categories users chose themselves.
+2. **Read the file.** Delete private or wrong rows.
+3. The second command shows the results with those rows added.
+4. Add the rows to `training.csv` (with a `group` for similar phrasings) only if the test
+   result does not get worse. Never copy test examples into the training data.
+
+### Why not RAG or fine-tuning?
+
+| Option | Decision |
+| --- | --- |
+| RAG (search for related documents first) | Not needed to pick one label from six; the list fits in the prompt |
+| Fine-tuning an LLM | Needs much more labelled data and costs more; not justified yet |
+| Sending everything to an LLM | Slower, costs money, shares more data, and fails when the service does |
+
+## How budgets work
 
 **Budget use** = successful payments + cash expenses + pending payments (reserved).
 It is calculated from the records each time, never stored as a running total.
@@ -329,6 +444,7 @@ app/
   main.py        application and error responses
   routers/       HTTP layer: input and output only
   services/      business rules and database transactions
+  ml/            the trained categorizer, its data and evaluation tools
   worker.py      settles pending payments
   seed.py        creates the simulated merchants
   models.py      ORM mappings
@@ -371,3 +487,10 @@ frontend/
 - The browser app polls for updates. WebSockets or server-sent events would be quicker.
 - The browser app runs on the Vite development server. Deployment comes in a later phase.
 - Search scans the user's own rows. A large history would need a text-search index.
+- The model knows English and romanised words. Other scripts are not supported.
+- The daily LLM limit is shared by all users, so one user could use it up.
+- LLM answers are cached for everyone and never expire. A wrong one is overruled only for
+  the user who corrects it.
+- The LLM timeout applies to each network step, and the pause after a failure applies to
+  each API process.
+- Adding or removing the LLM key needs an API restart.

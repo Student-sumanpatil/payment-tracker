@@ -1,4 +1,5 @@
 .env
+corrections*.csv
 .venv/
 __pycache__/
 *.pyc

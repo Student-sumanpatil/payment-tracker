@@ -123,6 +123,9 @@ class BudgetIncrease(BaseModel):
     new_limit_paise: Limit
 
 
+CategoryMethod = Literal["USER", "RULE", "MODEL", "LLM", "FALLBACK"]
+
+
 class QuoteIn(BaseModel):
     recipient_phone: Phone
     amount_paise: Amount
@@ -141,6 +144,9 @@ class QuoteOut(BaseModel):
     sufficient_funds: bool
     category_id: int
     category_name: str
+    category_method: CategoryMethod
+    category_confidence: float | None = Field(
+        description="Only the trained model reports one (0 to 1)")
     budgets_exceeded: list["ExceededBudget"]
 
 
@@ -220,7 +226,8 @@ class CashOut(BaseModel):
     spent_on: date
     category_id: int
     category_name: str
-    category_method: str
+    category_method: CategoryMethod
+    category_confidence: float | None
 
 
 class ExpenseOut(BaseModel):

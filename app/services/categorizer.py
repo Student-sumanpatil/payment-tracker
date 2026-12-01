@@ -1,31 +1,30 @@
-"""Rule-based categorization. A trained model and an LLM fallback come later.
+"""Decide the category of an expense. The cheapest reliable method wins.
 
 Order of authority:
-  1. the user's own earlier correction (exact match)
-  2. the merchant's name against the shared keyword list
-  3. the description against the shared keyword list
-  4. a default: Transfers for person-to-person, otherwise Uncategorized
+  1. USER      the user's own earlier correction (exact match)
+  2. RULE      the merchant's name, then the description, against the keyword list
+  3. MODEL     the trained classifier, if it is confident enough
+  4. LLM       Gemini, if a key is configured (never for payments to a person)
+  5. FALLBACK  Transfers for person-to-person, otherwise Uncategorized
 """
-import re
 from typing import NamedTuple
 
 from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.errors import AppError
+from app.ml.text import clean_for_ai, normalize
 from app.models import CategorizationResult, Category, CategoryRule
+from app.services import llm
 
 
 class Suggestion(NamedTuple):
     category_id: int
-    method: str  # USER, RULE or FALLBACK
-
-
-def normalize(text: str | None) -> str:
-    """Lowercase words only; numbers such as order IDs and phone numbers are dropped."""
-    words = re.sub(r"[^\w]+|_", " ", (text or "").lower()).split()
-    return " ".join(w for w in words if not w.isdigit())
+    method: str  # USER, RULE, MODEL, LLM or FALLBACK
+    confidence: float | None = None  # only the trained model reports one
+    model_version: str | None = None  # which model or LLM answered
 
 
 def payee_key(receiver_user_id: int, is_merchant: bool,
@@ -68,24 +67,71 @@ def _keyword_match(rules: list[CategoryRule], text: str) -> set[int]:
     return {r.category_id for r in rules if f" {r.pattern} " in padded}
 
 
+def shared_rules(db: Session) -> list[CategoryRule]:
+    return list(db.scalars(select(CategoryRule).where(CategoryRule.user_id.is_(None))))
+
+
+def rule_guess(rules: list[CategoryRule], merchant_name: str | None,
+               description: str | None) -> Suggestion | None:
+    for text in (merchant_name, description):
+        found = _keyword_match(rules, normalize(text))
+        if len(found) == 1:
+            return Suggestion(found.pop(), "RULE")
+        if found:
+            break  # keywords from two categories: the rules do not guess
+    return None
+
+
 def suggest(db: Session, user_id: int, *, key: str | None, description: str | None,
-            merchant_name: str | None = None, is_transfer: bool = False) -> Suggestion:
+            merchant_name: str | None = None, is_transfer: bool = False,
+            may_call_llm: bool = False) -> Suggestion:
+    """may_call_llm=True can go to the network and commits first: see llm.category_for.
+    Otherwise only an answer the LLM has already given is used."""
     if key is not None:
         learned = db.scalar(select(CategoryRule.category_id).where(
             CategoryRule.user_id == user_id, CategoryRule.pattern == key))
         if learned is not None:
             return Suggestion(learned, "USER")
 
-    rules = list(db.scalars(select(CategoryRule).where(CategoryRule.user_id.is_(None))))
-    for text in (merchant_name, description):
-        found = _keyword_match(rules, normalize(text))
-        if len(found) == 1:
-            return Suggestion(found.pop(), "RULE")
-        if found:
-            break  # keywords from two categories: do not guess
+    ruled = rule_guess(shared_rules(db), merchant_name, description)
+    if ruled is not None:
+        return ruled
+
+    text = clean_for_ai(f"{merchant_name or ''} {description or ''}")
+    if text:
+        guess = model_guess(db, text)
+        if guess is None and not is_transfer:  # a note to a person stays private
+            guess = _llm_guess(db, text, may_call_llm)
+        if guess is not None:
+            return guess
 
     fallback = "Transfers" if is_transfer else "Uncategorized"
     return Suggestion(default_category(db, fallback), "FALLBACK")
+
+
+def model_guess(db: Session, text: str) -> Suggestion | None:
+    settings = get_settings()
+    if not settings.ml_enabled:
+        return None
+    from app.ml import model  # imported here: scikit-learn is slow to load
+
+    result = model.predict(text)
+    if result is None:
+        return None
+    prediction, version = result
+    if (prediction.category == model.OTHER
+            or prediction.confidence < settings.ml_threshold):
+        return None  # unsure
+    return Suggestion(default_category(db, prediction.category), "MODEL",
+                      round(prediction.confidence, 4), version)
+
+
+def _llm_guess(db: Session, text: str, may_call: bool) -> Suggestion | None:
+    name = llm.category_for(db, text, may_call=may_call)
+    if name is None or name == llm.UNSURE:
+        return None
+    return Suggestion(default_category(db, name), "LLM",
+                      model_version=get_settings().llm_model)
 
 
 def decide(db: Session, user_id: int, suggestion: Suggestion,
@@ -109,8 +155,19 @@ def learn(db: Session, user_id: int, key: str | None, category_id: int) -> None:
 
 
 def record(db: Session, result: Suggestion, *, transaction_id: int | None = None,
-           cash_expense_id: int | None = None) -> None:
-    """Keep every decision, so accuracy can be measured later."""
-    db.add(CategorizationResult(
-        transaction_id=transaction_id, cash_expense_id=cash_expense_id,
-        category_id=result.category_id, method=result.method))
+           cash_expense_id: int | None = None,
+           replaced: Suggestion | None = None) -> None:
+    """Keep every decision, so accuracy can be measured later.
+
+    `replaced` is the automatic suggestion; it is stored first when the user chose
+    something else, which shows how often each method gets corrected.
+    """
+    decisions = [result]
+    if replaced is not None and replaced.category_id != result.category_id:
+        decisions.insert(0, replaced)
+    for decision in decisions:
+        db.add(CategorizationResult(
+            transaction_id=transaction_id, cash_expense_id=cash_expense_id,
+            category_id=decision.category_id, method=decision.method,
+            confidence=decision.confidence, model_version=decision.model_version))
+        db.flush()  # keeps the ids in this order

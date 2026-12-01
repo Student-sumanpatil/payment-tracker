@@ -1,15 +1,28 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
+from app.config import get_settings
 from app.deps import DbSession
 from app.errors import AppError
 from app.routers import accounts, activity, auth, dashboard, expenses, payments
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if get_settings().ml_enabled:  # train now, not during the first payment
+        from app.ml import model
+        model.get_model()
+    yield
+
+
 app = FastAPI(
     title="Payment and Expense Tracker",
-    version="0.4.0",
+    version="0.5.0",
+    lifespan=lifespan,
     description="A **simulated** payment environment. Balances are virtual; "
                 "no real UPI or bank payment is ever made.",
 )
