@@ -9,6 +9,7 @@ import Budgets from "./pages/Budgets.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Expenses from "./pages/Expenses.jsx";
 import History from "./pages/History.jsx";
+import Insights from "./pages/Insights.jsx";
 import Login from "./pages/Login.jsx";
 import Notifications from "./pages/Notifications.jsx";
 import Pay from "./pages/Pay.jsx";
@@ -88,6 +89,7 @@ const PAGES = [
   ["/pay", "Pay", <Pay />],
   ["/expenses", "Expenses", <Expenses />],
   ["/budgets", "Budgets", <Budgets />],
+  ["/insights", "Insights", <Insights />],
   ["/history", "History", <History />],
   ["/accounts", "Accounts", <Accounts />],
   ["/notifications", "Notifications", <Notifications />],

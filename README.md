@@ -3,7 +3,7 @@
 A **simulated** payment application built with FastAPI and PostgreSQL. All balances are
 virtual. No real UPI or bank payment is made, and no real account numbers are collected.
 
-## What works now (Phases 1 to 5)
+## What works now (Phases 1 to 5B)
 
 - Registration and login (Argon2 password hashes, 30-minute JWT, lockout after 5 failures)
 - Simulated bank accounts and wallets, with one primary account per user
@@ -19,6 +19,8 @@ virtual. No real UPI or bank payment is made, and no real account numbers are co
 - Transaction history with search, filters and paging
 - Notifications with an unread count
 - Dashboard figures, category and trend charts, and a CSV report
+- Ask about your spending in your own words (needs a Gemini key)
+- A monthly summary in plain sentences, written by the app or, on request, by Gemini
 - A React browser app for all of the above
 - The full database schema
 - Tests against real PostgreSQL
@@ -74,8 +76,10 @@ Generate a key and paste it after `SECRET_KEY=` in `.env`:
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-`GEMINI_API_KEY=` is optional. Everything works without it; see
-[Automatic categorization](#automatic-categorization).
+`GEMINI_API_KEY=` is optional. Without it, asking questions and AI-written summaries are
+switched off and everything else works; see
+[Automatic categorization](#automatic-categorization) and
+[Insights](#insights-ask-about-your-spending-and-monthly-summary).
 
 ```bash
 alembic upgrade head
@@ -142,6 +146,7 @@ Keep the API, worker and web app running. Open **two tabs**: each tab keeps its 
 | 8 | Asha, **Expenses** | Add cash `auto fare` (keyword), `veg thali` (model), `house help` (no match). Edit one, delete one |
 | 9 | Asha, **History** | Search, filter, correct a category |
 | 10 | Asha, **Dashboard** | Totals, categories, digital and cash, trends, CSV |
+| 11 | Asha, **Insights** | The summary and its figures. With a key: **Write with AI**, then ask `How much did I spend on food this month?` |
 
 ## Try the API in Swagger
 
@@ -240,6 +245,12 @@ SELECT s.text_key, c.name, s.model, s.created_at
   FROM llm_suggestions s JOIN categories c ON c.id = s.category_id
  ORDER BY s.id DESC LIMIT 10;
 
+-- AI requests counted against the daily limit (the question itself is not stored)
+SELECT user_id, purpose, created_at FROM llm_usage ORDER BY id DESC LIMIT 10;
+
+-- Saved AI-written summaries
+SELECT user_id, month, model, sentences FROM monthly_summaries ORDER BY id DESC LIMIT 5;
+
 -- Budget limits that were raised
 SELECT * FROM budget_changes ORDER BY id DESC;
 
@@ -300,7 +311,8 @@ is stored in `categorization_results`; when you overrule a suggestion, both are 
 - **Classifier:** logistic regression (scikit-learn), which gives a probability.
 - **Classes:** Food, Transportation, Shopping, Utilities, Entertainment and `Other`.
   `Other` (rent, medicine, fees) lets the model say "none of these".
-- **Training:** about 480 hand-written examples in `app/ml/data/training.csv`. The model is
+- **Training:** about 480 short examples in `app/ml/data/training.csv`. They were written by
+  an AI assistant (Claude) for this project, not collected from real users. The model is
   trained when the API starts, in under a second. No model file is stored.
 - **Amount** is not used. It says little about the category and was not tested.
 
@@ -322,9 +334,9 @@ python -m app.ml.evaluate
 
 Read these numbers carefully:
 
-- The same author wrote the training and test examples. 85 of the 90 test examples share a
-  word with the training data, so the test result is **optimistic**. Cross-validation is
-  the more cautious figure.
+- The same AI assistant wrote the training and test examples. 85 of the 90 test examples
+  share a word with the training data, so the test result is **optimistic**.
+  Cross-validation is the more cautious figure.
 - The test set was written before the training data, and the settings and the threshold
   were chosen by cross-validation only.
 - These are not real users' descriptions. Accuracy in real use is unknown.
@@ -359,7 +371,8 @@ names typed there. Google's terms differ for free and paid keys, and free-key da
 used to improve their products. Do not type private information in a demo with a free key.
 
 Settings you can add to `.env`: `ML_ENABLED`, `ML_THRESHOLD`, `LLM_MODEL`,
-`LLM_TIMEOUT_SECONDS`, `LLM_DAILY_LIMIT`.
+`LLM_TIMEOUT_SECONDS`, `LLM_DAILY_LIMIT`, `LLM_INSIGHT_TIMEOUT_SECONDS`,
+`LLM_USER_DAILY_LIMIT`.
 
 ### Improving the model from corrections
 
@@ -381,6 +394,91 @@ python -m app.ml.evaluate --extra corrections.csv
 | RAG (search for related documents first) | Not needed to pick one label from six; the list fits in the prompt |
 | Fine-tuning an LLM | Needs much more labelled data and costs more; not justified yet |
 | Sending everything to an LLM | Slower, costs money, shares more data, and fails when the service does |
+
+## Insights: ask about your spending, and monthly summary
+
+Both are on the **Insights** screen. One rule covers both: **the app calculates, the LLM
+only reads or words things.**
+
+| API | Purpose | Calls the LLM |
+| --- | --- | --- |
+| `POST /insights/ask` `{"question": "..."}` | Answer a spending question | Yes |
+| `GET /insights/summary?month=` | The month in sentences, with the figures | No |
+| `POST /insights/summary?month=` | Ask the LLM to word the summary | Yes, unless saved |
+
+### Ask about your spending
+
+Picture a customer asking the teller a question. A specialist only fills in a search slip;
+the teller checks the slip, looks in the records and does the sum.
+
+| Step | What happens | Where |
+| --- | --- | --- |
+| 1 | E-mail addresses, UPI IDs and long numbers are removed from the question | `ml/text.py` |
+| 2 | The daily limit is counted and saved | `services/ai_limits.py` |
+| 3 | Gemini fills a form: what, category, period, cash or digital, search word | `services/ask.py` |
+| 4 | The app checks every field of the form against fixed lists | `services/ask.py` |
+| 5 | The app turns the period into dates and runs its own query for this user only | `services/ask.py` |
+| 6 | The app writes the answer and shows a **Read as** line | Screen |
+
+It can answer: a total, spending by category, the biggest category, and the largest
+expense. Each can be narrowed by period, category, cash or digital, or one shop or word.
+It declines balance, income, budgets, averages, comparisons, predictions, advice, date
+ranges and exclusions.
+
+| Risk | Safeguard |
+| --- | --- |
+| The LLM writes harmful SQL | It never writes SQL; it only chooses from fixed values |
+| It invents an amount | It never sees records or amounts, and never writes the answer |
+| Another user's data appears | The user comes from the login token, never from the LLM |
+| It misreads the question | **Read as** shows the category, dates and filters used |
+| Instructions hidden in a question | The only possible effect is one allowed search form |
+
+### Monthly summary
+
+- The app always writes a summary itself: total, change from the previous month, biggest
+  category, biggest rise, cash and digital, and budgets. This needs no key.
+- A month still running is compared with the **same days** of the previous month.
+- **Write with AI** sends category totals and budgets to Gemini. Shops, names and
+  descriptions are not sent.
+- The AI text is rejected if it contains a number or a category that is not in those
+  figures. The app's own text is shown instead.
+- Accepted text is saved and reused until the figures change, so reopening costs nothing.
+
+**What the check cannot do:** it cannot tell whether a correct number is attached to the
+wrong thing, or whether "more" should be "less", or catch numbers written as words. That
+is why the figures table stays on screen and the text is labelled "Written by AI".
+
+### Cost and limits
+
+| Limit | Default |
+| --- | --- |
+| Questions and AI summaries per user per day | 30 (`LLM_USER_DAILY_LIMIT`) |
+| The same, for the whole app | 200 (`LLM_DAILY_LIMIT`, counted apart from categorization) |
+| Waiting for an answer | 10 seconds (`LLM_INSIGHT_TIMEOUT_SECONDS`) |
+| After a failed call | No AI calls for 60 seconds |
+
+### How well does it understand questions?
+
+The automatic tests use a fake server, so they prove the app's safeguards, **not** how
+well Gemini reads questions. Measure that with your own key:
+
+```bash
+python -m app.ml.check_questions
+```
+
+It sends 27 made-up questions from `app/ml/data/questions.csv`, one every 5 seconds, and
+lists each one that was read wrongly. It is a quick check, not proof of real-world
+accuracy.
+
+### What is sent to Google
+
+| Feature | Sent | Not sent |
+| --- | --- | --- |
+| Question | The question as typed, minus IDs and long numbers | Your records, name, balance |
+| Summary | Month totals, category totals, counts, budgets | Shops, names, descriptions |
+
+Names typed in a question are sent. Free-key data may be used to improve Google's
+products, so use made-up data in demos.
 
 ## How budgets work
 
@@ -444,7 +542,7 @@ app/
   main.py        application and error responses
   routers/       HTTP layer: input and output only
   services/      business rules and database transactions
-  ml/            the trained categorizer, its data and evaluation tools
+  ml/            the trained categorizer, its data and the evaluation tools
   worker.py      settles pending payments
   seed.py        creates the simulated merchants
   models.py      ORM mappings
@@ -488,7 +586,12 @@ frontend/
 - The browser app runs on the Vite development server. Deployment comes in a later phase.
 - Search scans the user's own rows. A large history would need a text-search index.
 - The model knows English and romanised words. Other scripts are not supported.
-- The daily LLM limit is shared by all users, so one user could use it up.
+- The daily categorization limit is shared by all users, so one user could use it up.
+- Several users together can use up the app-wide limit for questions and summaries.
+- A failed AI request still counts towards the daily limit.
+- Each question is separate: "and the month before?" is not understood.
+- Questions are not stored, so there is no history of them.
+- Amounts in answers are written as "Rs", while tables show the rupee sign.
 - LLM answers are cached for everyone and never expire. A wrong one is overruled only for
   the user who corrects it.
 - The LLM timeout applies to each network step, and the pause after a failure applies to
