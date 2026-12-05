@@ -63,6 +63,8 @@ services:
     <<: *app
     profiles: ["full"]
     command: ["python", "-m", "app.worker"]
+    healthcheck:
+      disable: true              # the worker serves no web page; the image's web check does not apply
     depends_on:
       db:
         condition: service_healthy
