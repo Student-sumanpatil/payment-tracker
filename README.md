@@ -4,6 +4,7 @@ A **simulated** payment application built with FastAPI and PostgreSQL. All balan
 virtual. No real UPI or bank payment is made, and no real account numbers are collected.
 
 ## What works now (Phases 1 to 6)
+## What works now (Phases 1 to 5B)
 
 - Registration and login (Argon2 password hashes, 30-minute JWT, lockout after 5 failures)
 - Simulated bank accounts and wallets, with one primary account per user
