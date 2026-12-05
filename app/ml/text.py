@@ -18,3 +18,16 @@ def clean_for_ai(text: str | None) -> str:
     without_ids = re.sub(r"\S*@\S*", " ", text or "")
     return " ".join(w for w in normalize(without_ids).split()
                     if not any(c.isdigit() for c in w))
+
+
+def redact_question(text: str) -> str:
+    """A spending question as it may be sent to the LLM.
+
+    Removes e-mail addresses and UPI IDs, long numbers (phone numbers, account and
+    payment references). Short numbers such as years and "30 days" stay.
+    Names written as ordinary words are NOT detected.
+    """
+    text = re.sub(r"\S*@\S*", " ", text)
+    text = re.sub(r"(?:\d[ -]?){9,}\d", " ", text)  # phone numbers written in groups
+    text = re.sub(r"\S*\d{5,}\S*", " ", text)
+    return " ".join(text.split())

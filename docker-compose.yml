@@ -1,4 +1,29 @@
-# Local development database only. Do not reuse these credentials anywhere else.
+# Two ways to use this file.
+#
+# 1) Development (default): only the database runs in Docker.
+#      docker compose up -d --wait
+#    You run the API and React yourself (see README).
+#
+# 2) Whole app in Docker (profile "full"): database + migrations + website/API
+#    + background worker.   Needs a .env with SECRET_KEY (copy .env.example).
+#      docker compose --profile full up --build
+#    then open http://localhost:8000
+#
+# The passwords below are for local use only. Never reuse them for a real server.
+
+x-app: &app
+  build: .
+  image: payment-tracker:local
+  env_file:
+    - path: .env          # SECRET_KEY (and GEMINI_API_KEY) come from here
+      required: false
+  environment:
+    # Inside Compose the database host is "db", not "localhost".
+    DATABASE_URL: postgresql+psycopg://tracker:tracker@db:5432/tracker
+  depends_on:
+    db:
+      condition: service_healthy
+
 services:
   db:
     image: postgres:16
@@ -15,6 +40,35 @@ services:
       test: ["CMD-SHELL", "pg_isready -U tracker"]
       interval: 5s
       retries: 10
+
+  migrate:                       # creates/updates tables, then exits
+    <<: *app
+    profiles: ["full"]
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+
+  app:                           # website + API on http://localhost:8000
+    <<: *app
+    profiles: ["full"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  worker:                        # settles pending payments; more than one copy is safe (SKIP LOCKED)
+    <<: *app
+    profiles: ["full"]
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
 
 volumes:
   pgdata:

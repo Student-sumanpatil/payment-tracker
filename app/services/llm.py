@@ -1,8 +1,8 @@
-"""The LLM fallback: asked only when the rules and the trained model are unsure.
+"""Every call to Google's Gemini (Interactions API) goes through this file.
 
-Uses Google's Gemini Interactions API. The call is optional in every way: with no
-API key, on a timeout, on an error or on a strange answer, the caller simply gets
-None and the expense is saved as Uncategorized.
+It is used for the categorization fallback here, and for spending questions and
+monthly summaries. The LLM is optional everywhere: with no API key, or on a
+timeout, an error or a strange answer, the app carries on without it.
 """
 import json
 import logging
@@ -62,30 +62,25 @@ def reset_pause() -> None:
     _paused_until = 0.0
 
 
-def request_category(text: str) -> str:
-    """One call to the API. Returns a category name or raises LLMError."""
+def request_json(instruction: str, input_text: str, schema: dict,
+                 timeout: float):
+    """One call to the API. Returns the parsed JSON answer or raises LLMError.
+
+    The answer has not been checked yet: the caller must validate it.
+    """
     settings = get_settings()
     body = {
         "model": settings.llm_model,
         "store": False,  # do not keep the interaction on Google's side
-        "system_instruction": INSTRUCTION,
-        "input": f"Expense description: {json.dumps(text, ensure_ascii=False)}",
-        "response_format": {
-            "type": "text",
-            "mime_type": "application/json",
-            "schema": {
-                "type": "object",
-                "properties": {"category": {"type": "string",
-                                            "enum": list(CATEGORY_GUIDE)}},
-                "required": ["category"],
-            },
-        },
+        "system_instruction": instruction,
+        "input": input_text,
+        "response_format": {"type": "text", "mime_type": "application/json",
+                            "schema": schema},
     }
     headers = {"x-goog-api-key": settings.gemini_api_key.get_secret_value().strip(),
                "Api-Revision": API_REVISION}
     try:
-        with httpx2.Client(timeout=settings.llm_timeout_seconds,
-                           transport=transport) as client:
+        with httpx2.Client(timeout=timeout, transport=transport) as client:
             response = client.post(URL, json=body, headers=headers)
     except httpx2.TimeoutException as exc:
         raise LLMError("no answer in time") from exc
@@ -93,36 +88,52 @@ def request_category(text: str) -> str:
         raise LLMError(f"could not connect ({type(exc).__name__})") from exc
     if response.status_code != 200:
         raise LLMError(f"HTTP {response.status_code}: {response.text[:300]}")
-    return _read_category(response)
-
-
-def _read_category(response: httpx2.Response) -> str:
-    """Pick the answer out of the reply and trust nothing about its shape."""
-    try:
-        text = "".join(
+    try:  # trust nothing about the shape of the reply
+        return json.loads("".join(
             part["text"]
             for step in response.json()["steps"] if step["type"] == "model_output"
-            for part in step["content"] if part["type"] == "text")
-        category = json.loads(text)["category"]
+            for part in step["content"] if part["type"] == "text"))
     except (ValueError, KeyError, TypeError) as exc:
         raise LLMError(f"unreadable answer ({type(exc).__name__})") from exc
+
+
+def request_category(text: str) -> str:
+    """Ask for one category. Returns its name or raises LLMError."""
+    answer = request_json(
+        INSTRUCTION,
+        f"Expense description: {json.dumps(text, ensure_ascii=False)}",
+        {"type": "object",
+         "properties": {"category": {"type": "string",
+                                     "enum": list(CATEGORY_GUIDE)}},
+         "required": ["category"]},
+        get_settings().llm_timeout_seconds)
+    category = answer.get("category") if isinstance(answer, dict) else None
     if not isinstance(category, str) or category not in CATEGORY_GUIDE:
         raise LLMError("the answer is not one of the allowed categories")
     return category
 
 
-def ask(text: str) -> str | None:
-    """Like request_category, but never raises. After a failure it rests a while."""
+def paused() -> bool:
+    return time.monotonic() < _paused_until
+
+
+def attempt(purpose: str, call):
+    """Run one LLM call. A failure returns None and starts a short rest."""
     global _paused_until
-    if not enabled() or time.monotonic() < _paused_until:
-        return None
     try:
-        return request_category(text)
+        return call()
     except LLMError as exc:
         with _lock:
             _paused_until = time.monotonic() + PAUSE_AFTER_FAILURE_SECONDS
-        logger.warning("LLM categorization skipped: %s", exc)
+        logger.warning("LLM %s skipped: %s", purpose, exc)
         return None
+
+
+def ask(text: str) -> str | None:
+    """Like request_category, but never raises."""
+    if not enabled() or paused():
+        return None
+    return attempt("categorization", lambda: request_category(text))
 
 
 def category_for(db: Session, text: str, *, may_call: bool) -> str | None:

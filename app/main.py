@@ -8,7 +8,8 @@ from sqlalchemy import text
 from app.config import get_settings
 from app.deps import DbSession
 from app.errors import AppError
-from app.routers import accounts, activity, auth, dashboard, expenses, payments
+from app.routers import (accounts, activity, auth, dashboard, expenses, insights,
+                         payments)
 
 
 @asynccontextmanager
@@ -21,7 +22,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Payment and Expense Tracker",
-    version="0.5.0",
+    version="0.6.1",
     lifespan=lifespan,
     description="A **simulated** payment environment. Balances are virtual; "
                 "no real UPI or bank payment is ever made.",
@@ -32,6 +33,7 @@ app.include_router(payments.router)
 app.include_router(expenses.router)
 app.include_router(activity.router)
 app.include_router(dashboard.router)
+app.include_router(insights.router)
 
 
 @app.exception_handler(AppError)
