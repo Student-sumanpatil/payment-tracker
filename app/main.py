@@ -22,7 +22,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Payment and Expense Tracker",
-    version="0.6.0",
+    version="0.6.1",
     lifespan=lifespan,
     description="A **simulated** payment environment. Balances are virtual; "
                 "no real UPI or bank payment is ever made.",

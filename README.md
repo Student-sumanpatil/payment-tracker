@@ -3,6 +3,7 @@
 A **simulated** payment application built with FastAPI and PostgreSQL. All balances are
 virtual. No real UPI or bank payment is made, and no real account numbers are collected.
 
+## What works now (Phases 1 to 6)
 ## What works now (Phases 1 to 5B)
 
 - Registration and login (Argon2 password hashes, 30-minute JWT, lockout after 5 failures)
@@ -24,8 +25,32 @@ virtual. No real UPI or bank payment is made, and no real account numbers are co
 - A React browser app for all of the above
 - The full database schema
 - Tests against real PostgreSQL
+- One-server mode (API and browser app together), a Dockerfile, a full-stack Docker Compose
+  profile, demo data, a CI workflow and a [deployment guide](docs/DEPLOYMENT.md)
 
-Not built yet: transfers between your own accounts, and deployment.
+Not built yet: transfers between your own accounts.
+
+## Quickest start: the whole app in Docker
+
+You need Docker and nothing else. In a terminal in this folder:
+
+```bash
+cp .env.example .env        # Windows PowerShell: copy .env.example .env
+python -c "import secrets; print(secrets.token_hex(32))"   # paste it after SECRET_KEY= in .env
+docker compose --profile full up --build
+```
+
+Wait until the log says the app has started, then open http://localhost:8000. In a second
+terminal, add sample people, payments and budgets:
+
+```bash
+docker compose --profile full run --rm app python -m app.demo
+```
+
+Log in with `asha@demo.example` and `DemoPass123` (payment PIN `4821`). Stop with Ctrl+C;
+`docker compose down -v` also deletes the data.
+
+Without Docker, use the steps below, then optionally [one-server mode](#one-server-mode).
 
 ## Setup
 
@@ -129,6 +154,35 @@ Browser app tests (money parsing, chart axes and category wording):
 cd frontend
 npm test
 ```
+
+## One-server mode
+
+For a demo or a deployment you do not need the Vite server. Build the browser app once and
+let FastAPI serve it together with the API (the API is then under `/api`):
+
+```bash
+cd frontend
+npm install
+npm run build
+cd ..
+uvicorn app.web:app --port 8000
+python -m app.worker        # second terminal
+```
+
+Open http://localhost:8000. API documentation is at http://localhost:8000/api/docs.
+
+## Demo data
+
+```bash
+python -m app.demo
+```
+
+Adds two users (`asha@demo.example` and `ravi@demo.example`, password `DemoPass123`, PIN
+`4821`), two accounts each, cash expenses over about ten weeks, payments to the simulated
+merchants (one ending `.13`, which the pretend bank refuses), and budgets close enough to
+their limits to show alerts. It uses the same service code as the API, so every rule
+applies. Running it again adds nothing. It refuses to run when `ENVIRONMENT=production`.
+The password is public, so never use this data on a server other people can reach.
 
 ## Demo in the browser
 
@@ -540,6 +594,8 @@ Picture the bank again: React is the customer counter, FastAPI is the teller.
 ```text
 app/
   main.py        application and error responses
+  web.py         one server: the API under /api plus the built browser app
+  demo.py        sample data for demos
   routers/       HTTP layer: input and output only
   services/      business rules and database transactions
   ml/            the trained categorizer, its data and the evaluation tools
@@ -549,6 +605,10 @@ app/
   schemas.py     request and response validation
   security.py    password hashing and tokens
 alembic/         database migrations (the source of truth for the schema)
+Dockerfile       one image for the website/API and the worker
+docker-compose.yml  database only by default; `--profile full` runs everything
+.github/workflows/ci.yml  tests and a Docker build on every push
+docs/DEPLOYMENT.md  what to change before real users
 tests/           API, concurrency and database-rule tests
 frontend/
   src/pages/       one file per screen
@@ -583,7 +643,11 @@ frontend/
 - A script injected into the page could read the token in `sessionStorage`. An HttpOnly
   cookie with CSRF protection would be safer for a public deployment.
 - The browser app polls for updates. WebSockets or server-sent events would be quicker.
-- The browser app runs on the Vite development server. Deployment comes in a later phase.
+- The Docker image, the CI workflow and the full Compose profile were written but could not
+  be run in the environment where this code was produced (it had no access to Docker
+  registries). The first CI run is their real test; see the deployment guide.
+- Served pages carry basic security headers but no Content-Security-Policy yet.
+- There is no rate limiting. A public deployment needs it at the reverse proxy.
 - Search scans the user's own rows. A large history would need a text-search index.
 - The model knows English and romanised words. Other scripts are not supported.
 - The daily categorization limit is shared by all users, so one user could use it up.
